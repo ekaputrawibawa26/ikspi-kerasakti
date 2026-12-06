@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = 'https://orkttckinqcmznmkdszs.supabase.co';
 
-const SUPABASE_ANON_KEY = 'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZzQrz';
+const SUPABASE_ANON_KEY = 'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZz';
 
 export const isConfigured =
   SUPABASE_URL.startsWith('https://') &&
@@ -16,6 +16,7 @@ export const supabase = isConfigured
 export const usernameToInternalEmail = username =>
   `${username.trim().toLowerCase()}@ikspi.local`;
 
+// MEMBUAT AKUN ANGGOTA
 export const createMemberAccount = async (memberData) => {
   if (!supabase) {
     throw new Error('Supabase belum dikonfigurasi');
@@ -23,9 +24,7 @@ export const createMemberAccount = async (memberData) => {
 
   const { data, error } = await supabase.functions.invoke(
     'create-member-account',
-    {
-      body: memberData
-    }
+    { body: memberData }
   );
 
   if (error) {
@@ -34,14 +33,60 @@ export const createMemberAccount = async (memberData) => {
     );
   }
 
-  if (data?.error) {
-    throw new Error(data.error);
-  }
+  if (data?.error) throw new Error(data.error);
 
   return data;
 };
 
-// Mengambil logo aplikasi
+// MEMBUAT AKUN PENGURUS
+export async function createManagementAccount({
+  username,
+  full_name,
+  password,
+  role,
+  location_ids
+}) {
+  if (!supabase) {
+    throw new Error('Supabase belum dikonfigurasi');
+  }
+
+  if (!username || !full_name || !password || !role) {
+    throw new Error('Semua data akun pengurus wajib diisi');
+  }
+
+  if (!Array.isArray(location_ids) || location_ids.length === 0) {
+    throw new Error('Pilih minimal satu lokasi latihan');
+  }
+
+  if (!['sekretaris', 'pelatih', 'bendahara'].includes(role)) {
+    throw new Error('Jabatan pengurus tidak valid');
+  }
+
+  const { data, error } = await supabase.functions.invoke(
+    'create-management-account',
+    {
+      body: {
+        username,
+        full_name,
+        password,
+        role,
+        location_ids
+      }
+    }
+  );
+
+  if (error) {
+    throw new Error(
+      data?.error || error.message || 'Gagal membuat akun pengurus'
+    );
+  }
+
+  if (data?.error) throw new Error(data.error);
+
+  return data;
+}
+
+// MENGAMBIL LOGO APLIKASI
 export const getAppLogo = async () => {
   if (!supabase) {
     throw new Error('Supabase belum dikonfigurasi');
@@ -58,7 +103,7 @@ export const getAppLogo = async () => {
   return data?.logo_url || null;
 };
 
-// Mengunggah dan menyimpan logo baru
+// MENGUNGGAH LOGO APLIKASI
 export const uploadAppLogo = async (file) => {
   if (!supabase) {
     throw new Error('Supabase belum dikonfigurasi');
@@ -97,28 +142,3 @@ export const uploadAppLogo = async (file) => {
 
   return logoUrl;
 };
-export async function createManagementAccount({
-  username,
-  full_name,
-  password,
-  role,
-  location_ids
-}) {
-  const { data, error } = await supabase.functions.invoke(
-    'create-management-account',
-    {
-      body: {
-        username,
-        full_name,
-        password,
-        role,
-        location_ids
-      }
-    }
-  );
-
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
-
-  return data;
-}
