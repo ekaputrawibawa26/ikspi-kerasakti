@@ -5,6 +5,7 @@ import {
   isConfigured,
   usernameToInternalEmail,
   createMemberAccount,
+  createManagementAccount,
   getAppLogo,
   uploadAppLogo
 } from './supabase.js';
