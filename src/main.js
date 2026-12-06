@@ -732,6 +732,363 @@ async function lokasiLatihanContent() {
   `;
 }
 
+/* =====================================================
+   MODUL ABSENSI
+===================================================== */
+
+function localDateValue() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+async function absensiContent() {
+  if (!canManageMembers()) {
+    return `
+      <section class="panel">
+        <h3>Absensi Latihan</h3>
+        <p>Anda tidak memiliki izin untuk mengelola absensi.</p>
+      </section>
+    `;
+  }
+
+  try {
+    const { locations } = await getMemberData();
+
+    if (!locations.length) {
+      return `
+        <section class="panel">
+          <h3>Absensi Latihan</h3>
+          <p class="error">
+            Lokasi latihan belum tersedia untuk akun Anda.
+          </p>
+        </section>
+      `;
+    }
+
+    return `
+      <section class="panel" style="padding:20px;">
+        <h3>🥋 Absensi Latihan</h3>
+        <p class="muted">
+          Pilih lokasi dan tanggal latihan untuk menampilkan daftar anggota.
+        </p>
+
+        <form id="attendance-load-form"
+          style="display:flex;flex-direction:column;gap:12px;">
+
+          <div>
+            <label>Lokasi latihan *</label>
+            <select name="location_id" required>
+              <option value="">Pilih lokasi latihan</option>
+              ${locations.map(location => `
+                <option value="${esc(location.id)}">
+                  ${esc(location.name)}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label>Tanggal latihan *</label>
+            <input
+              type="date"
+              name="meeting_date"
+              value="${localDateValue()}"
+              required
+            />
+          </div>
+
+          <div>
+            <label>Nama kegiatan *</label>
+            <input
+              name="title"
+              value="Latihan rutin"
+              maxlength="150"
+              required
+              placeholder="Contoh: Latihan rutin"
+            />
+          </div>
+
+          <button
+            type="submit"
+            id="load-attendance"
+            style="width:100%;padding:14px;border:0;border-radius:10px;background:#17365d;color:white;font-weight:700;"
+          >
+            Tampilkan Daftar Anggota
+          </button>
+        </form>
+      </section>
+
+      <div id="attendance-roster"></div>
+    `;
+  } catch (error) {
+    console.error('ATTENDANCE PAGE ERROR:', error);
+
+    return `
+      <section class="panel">
+        <h3>Absensi Latihan</h3>
+        <p class="error">${esc(error.message)}</p>
+      </section>
+    `;
+  }
+}
+
+async function loadAttendanceRoster(locationId, meetingDate, title) {
+  const target = document.querySelector('#attendance-roster');
+
+  if (!target) return;
+
+  if (!locationId || !meetingDate || !title) {
+    target.innerHTML = `
+      <section class="panel">
+        <p class="error">Lengkapi lokasi, tanggal, dan nama kegiatan.</p>
+      </section>
+    `;
+    return;
+  }
+
+  target.innerHTML = `
+    <section class="panel">
+      <p>Memuat daftar anggota...</p>
+    </section>
+  `;
+
+  try {
+    const { data: members, error: membersError } = await supabase
+      .from('members')
+      .select('id, member_no, full_name')
+      .eq('location_id', locationId)
+      .eq('status', 'aktif')
+      .order('full_name');
+
+    if (membersError) throw membersError;
+
+    const { data: meeting, error: meetingError } = await supabase
+      .from('meetings')
+      .select('id')
+      .eq('location_id', locationId)
+      .eq('meeting_date', meetingDate)
+      .eq('title', title)
+      .maybeSingle();
+
+    if (meetingError) throw meetingError;
+
+    let attendanceRecords = [];
+
+    if (meeting?.id) {
+      const { data, error } = await supabase
+        .from('attendance')
+        .select('member_id, status, notes')
+        .eq('meeting_id', meeting.id);
+
+      if (error) throw error;
+      attendanceRecords = data || [];
+    }
+
+    const attendanceMap = Object.fromEntries(
+      attendanceRecords.map(record => [
+        record.member_id,
+        record
+      ])
+    );
+
+    if (!members?.length) {
+      target.innerHTML = `
+        <section class="panel">
+          <h3>Daftar Anggota</h3>
+          <p>Belum ada anggota aktif di lokasi ini.</p>
+        </section>
+      `;
+      return;
+    }
+
+    target.innerHTML = `
+      <section class="panel" style="padding:20px;">
+        <h3>Daftar Kehadiran</h3>
+        <p class="muted">
+          Tanggal: ${esc(meetingDate)} ·
+          Kegiatan: ${esc(title)}
+        </p>
+        <p class="muted">
+          Jumlah anggota aktif: ${members.length}
+        </p>
+
+        <form id="attendance-save-form">
+          <input type="hidden" name="location_id"
+            value="${esc(locationId)}" />
+          <input type="hidden" name="meeting_date"
+            value="${esc(meetingDate)}" />
+          <input type="hidden" name="title"
+            value="${esc(title)}" />
+
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            ${members.map((member, index) => {
+              const record = attendanceMap[member.id];
+              const status = record?.status || 'hadir';
+
+              return `
+                <div
+                  class="attendance-row"
+                  data-member-id="${esc(member.id)}"
+                  style="padding:14px;border:1px solid #dbe2ea;border-radius:10px;background:#fff;"
+                >
+                  <div style="font-weight:700;color:#17365d;">
+                    ${index + 1}. ${esc(member.full_name)}
+                  </div>
+
+                  <small class="muted">
+                    No. anggota: ${esc(member.member_no || '-')}
+                  </small>
+
+                  <div style="margin-top:10px;">
+                    <label>Status kehadiran</label>
+                    <select name="status" required>
+                      <option value="hadir" ${status === 'hadir' ? 'selected' : ''}>Hadir</option>
+                      <option value="izin" ${status === 'izin' ? 'selected' : ''}>Izin</option>
+                      <option value="sakit" ${status === 'sakit' ? 'selected' : ''}>Sakit</option>
+                      <option value="alfa" ${status === 'alfa' ? 'selected' : ''}>Alfa</option>
+                    </select>
+                  </div>
+
+                  <div style="margin-top:8px;">
+                    <label>Catatan (opsional)</label>
+                    <input
+                      type="text"
+                      name="notes"
+                      maxlength="500"
+                      value="${esc(record?.notes || '')}"
+                      placeholder="Keterangan anggota"
+                    />
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <button
+            type="submit"
+            id="save-attendance"
+            style="width:100%;padding:15px;margin-top:18px;border:0;border-radius:10px;background:#b91c1c;color:white;font-weight:700;"
+          >
+            Simpan Absensi
+          </button>
+
+          <p id="attendance-message" aria-live="polite"></p>
+        </form>
+      </section>
+    `;
+
+    bindAttendanceSave();
+  } catch (error) {
+    console.error('LOAD ATTENDANCE ERROR:', error);
+
+    target.innerHTML = `
+      <section class="panel">
+        <h3>Gagal Memuat Absensi</h3>
+        <p class="error">${esc(error.message)}</p>
+      </section>
+    `;
+  }
+}
+
+function bindAttendanceSave() {
+  const form = document.querySelector('#attendance-save-form');
+
+  if (!form) return;
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const button = document.querySelector('#save-attendance');
+    const message = document.querySelector('#attendance-message');
+    const fd = new FormData(form);
+
+    const locationId = String(fd.get('location_id') || '');
+    const meetingDate = String(fd.get('meeting_date') || '');
+    const title = String(fd.get('title') || '').trim();
+
+    const rows = [...form.querySelectorAll('.attendance-row')].map(row => ({
+      member_id: row.dataset.memberId,
+      status: row.querySelector('[name="status"]').value,
+      notes: row.querySelector('[name="notes"]').value.trim() || null
+    }));
+
+    if (!rows.length) {
+      message.textContent = 'Tidak ada anggota untuk disimpan.';
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Menyimpan...';
+    message.textContent = 'Sedang menyimpan data absensi...';
+
+    try {
+      const { data: existingMeeting, error: meetingReadError } =
+        await supabase
+          .from('meetings')
+          .select('id')
+          .eq('location_id', locationId)
+          .eq('meeting_date', meetingDate)
+          .eq('title', title)
+          .maybeSingle();
+
+      if (meetingReadError) throw meetingReadError;
+
+      let meetingId = existingMeeting?.id;
+
+      if (!meetingId) {
+        const { data: createdMeeting, error: createMeetingError } =
+          await supabase
+            .from('meetings')
+            .insert({
+              location_id: locationId,
+              meeting_date: meetingDate,
+              title,
+              created_by: profile.id
+            })
+            .select('id')
+            .single();
+
+        if (createMeetingError) throw createMeetingError;
+
+        meetingId = createdMeeting.id;
+      }
+
+      const attendanceRows = rows.map(row => ({
+        meeting_id: meetingId,
+        member_id: row.member_id,
+        status: row.status,
+        notes: row.notes,
+        recorded_by: profile.id
+      }));
+
+      const { error: saveError } = await supabase
+        .from('attendance')
+        .upsert(attendanceRows, {
+          onConflict: 'meeting_id,member_id'
+        });
+
+      if (saveError) throw saveError;
+
+      message.textContent =
+        `Berhasil! Absensi ${attendanceRows.length} anggota sudah disimpan.`;
+
+      await loadAttendanceRoster(locationId, meetingDate, title);
+    } catch (error) {
+      console.error('SAVE ATTENDANCE ERROR:', error);
+
+      message.textContent =
+        'Gagal menyimpan absensi: ' + error.message;
+
+      button.disabled = false;
+      button.textContent = 'Simpan Absensi';
+    }
+  });
+}
+
 function pengaturanContent() {
   if (!canManageLogo()) {
     return `
@@ -886,6 +1243,8 @@ async function dashboardView() {
     content = await manajemenAkunContent();
   } else if (activeMenu === 'Lokasi Latihan') {
     content = await lokasiLatihanContent();
+  } else if (activeMenu === 'Absensi') {
+    content = await absensiContent();
   } else if (activeMenu === 'Pengaturan') {
     content = pengaturanContent();
   } else {
@@ -996,6 +1355,32 @@ async function dashboardView() {
       loginView();
     }
   );
+
+  // Form untuk memuat daftar anggota pada halaman Absensi
+  const attendanceLoadForm = document.querySelector(
+    '#attendance-load-form'
+  );
+
+  if (attendanceLoadForm) {
+    attendanceLoadForm.addEventListener('submit', async event => {
+      event.preventDefault();
+
+      const button = document.querySelector('#load-attendance');
+      const fd = new FormData(attendanceLoadForm);
+
+      const locationId = String(fd.get('location_id') || '');
+      const meetingDate = String(fd.get('meeting_date') || '');
+      const title = String(fd.get('title') || '').trim();
+
+      button.disabled = true;
+      button.textContent = 'Memuat...';
+
+      await loadAttendanceRoster(locationId, meetingDate, title);
+
+      button.disabled = false;
+      button.textContent = 'Tampilkan Daftar Anggota';
+    });
+  }
 
   // Form pendaftaran anggota
   const memberForm = document.querySelector('#member-form');
