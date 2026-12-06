@@ -366,45 +366,59 @@ async function dataAnggotaContent() {
         </section>
       ` : ''}
 
-      <section class="panel">
-        <h3>Daftar Anggota</h3>
-        <p class="muted">
-          Jumlah anggota ditemukan: ${members.length}
-        </p>
+      
+<section class="panel">
+  <h3>Daftar Anggota</h3>
+  <p class="muted">
+    Jumlah anggota ditemukan: ${members.length}
+  </p>
 
-        ${members.length === 0 ? `
-          <p>Belum ada data anggota.</p>
-        ` : `
-          <div style="overflow-x:auto">
-            <table style="width:100%; border-collapse:collapse">
-              <thead>
-                <tr>
-                  <th>No. Anggota</th>
-                  <th>Nama</th>
-                  <th>Lokasi</th>
-                  <th>WhatsApp</th>
-                  <th>Sabuk</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${members.map(member => `
-                  <tr>
-                    <td>${esc(member.member_no || '-')}</td>
-                    <td>${esc(member.fullname)}</td>
-                    <td>
-                      ${esc(locationNames[member.location_id] || '-')}
-                    </td>
-                    <td>${esc(member.whatsapp || '-')}</td>
-                    <td>${esc(member.belt_level || '-')}</td>
-                    <td>${esc(member.status)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        `}
-      </section>
+  ${members.length === 0 ? `
+    <p>Belum ada data anggota.</p>
+  ` : `
+    <div style="width:100%; overflow-x:auto; border-radius:10px;">
+      <table style="width:100%; min-width:750px; border-collapse:collapse; background:white; font-size:13px;">
+        <thead>
+          <tr style="background:#eaf0f8; color:#17365d;">
+            <th style="padding:13px 10px; text-align:left;">No. Anggota</th>
+            <th style="padding:13px 10px; text-align:left;">Nama Anggota</th>
+            <th style="padding:13px 10px; text-align:left;">Lokasi</th>
+            <th style="padding:13px 10px; text-align:left;">WhatsApp</th>
+            <th style="padding:13px 10px; text-align:left;">Sabuk</th>
+            <th style="padding:13px 10px; text-align:center;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${members.map(member => `
+            <tr style="border-bottom:1px solid #e5e7eb;">
+              <td style="padding:12px 10px; white-space:nowrap; font-weight:600;">
+                ${esc(member.member_no || '-')}
+              </td>
+              <td style="padding:12px 10px; font-weight:600;">
+                ${esc(member.full_name || '-')}
+              </td>
+              <td style="padding:12px 10px;">
+                ${esc(locationNames[member.location_id] || '-')}
+              </td>
+              <td style="padding:12px 10px; white-space:nowrap;">
+                ${esc(member.whatsapp || '-')}
+              </td>
+              <td style="padding:12px 10px; white-space:nowrap;">
+                ${esc(member.belt_level || '-')}
+              </td>
+              <td style="padding:12px 10px; text-align:center;">
+                <span style="display:inline-block; padding:5px 10px; border-radius:20px; background:#dcfce7; color:#166534; font-size:12px; font-weight:600;">
+                  ${esc(member.status || '-')}
+                </span>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `}
+</section>
+
     `;
   } catch (error) {
     console.error('MEMBER DATA ERROR:', error);
