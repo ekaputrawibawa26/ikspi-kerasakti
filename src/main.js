@@ -20,8 +20,7 @@ const roleNames = {
   anggota: 'Anggota'
 };
 
-const menus = {
-  
+
 const menus = {
   ketua_ranting: [
     'Dashboard',
@@ -37,22 +36,38 @@ const menus = {
     'Pengaturan'
   ],
   sekretaris: [
-    'Dashboard', 'Data Anggota', 'Absensi',
-    'Jadwal & Agenda', 'Pengumuman', 'Galeri', 'Prestasi'
+    'Dashboard',
+    'Data Anggota',
+    'Absensi',
+    'Jadwal & Agenda',
+    'Pengumuman',
+    'Galeri',
+    'Prestasi'
   ],
   pelatih: [
-    'Dashboard', 'Data Anggota', 'Absensi',
-    'Jadwal & Agenda', 'Prestasi'
+    'Dashboard',
+    'Data Anggota',
+    'Absensi',
+    'Jadwal & Agenda',
+    'Prestasi'
   ],
   bendahara: [
-    'Dashboard', 'Kas & Keuangan', 'Laporan'
+    'Dashboard',
+    'Kas & Keuangan',
+    'Laporan'
   ],
   anggota: [
-    'Dashboard', 'Profil Saya', 'Absensi Saya',
-    'Kas Saya', 'Jadwal & Agenda', 'Pengumuman',
-    'Galeri', 'Prestasi Saya'
+    'Dashboard',
+    'Profil Saya',
+    'Absensi Saya',
+    'Kas Saya',
+    'Jadwal & Agenda',
+    'Pengumuman',
+    'Galeri',
+    'Prestasi Saya'
   ]
 };
+
 
 let profile = null;
 let activeMenu = 'Dashboard';
