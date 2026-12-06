@@ -2,18 +2,37 @@ import './style.css';
 import { supabase, isConfigured, usernameToInternalEmail } from './supabase.js';
 
 const app = document.querySelector('#app');
+
 const roleNames = {
-  ketua_pusat: 'Ketua / Pengurus Pusat', admin_pusat: 'Admin Pusat',
-  pengurus_lokasi: 'Pengurus Lokasi', pelatih: 'Pelatih', bendahara: 'Bendahara', anggota: 'Anggota'
+  ketua_ranting: 'Ketua Ranting',
+  sekretaris: 'Sekretaris',
+  pelatih: 'Pelatih',
+  bendahara: 'Bendahara',
+  anggota: 'Anggota'
 };
+
 const menus = {
-  ketua_pusat: ['Dashboard','Data Anggota','Lokasi Latihan','Absensi','Kas & Keuangan','Jadwal & Agenda','Pengumuman','Galeri','Prestasi','Pengaturan'],
-  admin_pusat: ['Dashboard','Data Anggota','Lokasi Latihan','Absensi','Kas & Keuangan','Jadwal & Agenda','Pengumuman','Galeri','Prestasi','Pengaturan'],
-  pengurus_lokasi: ['Dashboard','Data Anggota','Absensi','Kas & Keuangan','Jadwal & Agenda','Pengumuman','Galeri','Prestasi'],
-  pelatih: ['Dashboard','Data Anggota','Absensi','Jadwal & Agenda','Prestasi'],
-  bendahara: ['Dashboard','Kas & Keuangan','Laporan'],
-  anggota: ['Dashboard','Profil Saya','Absensi Saya','Kas Saya','Jadwal & Agenda','Pengumuman','Galeri','Prestasi Saya']
+  ketua_ranting: [
+    'Dashboard','Data Anggota','Lokasi Latihan','Absensi',
+    'Kas & Keuangan','Jadwal & Agenda','Pengumuman',
+    'Galeri','Prestasi','Pengaturan'
+  ],
+  sekretaris: [
+    'Dashboard','Data Anggota','Absensi','Jadwal & Agenda',
+    'Pengumuman','Galeri','Prestasi'
+  ],
+  pelatih: [
+    'Dashboard','Data Anggota','Absensi','Jadwal & Agenda','Prestasi'
+  ],
+  bendahara: [
+    'Dashboard','Kas & Keuangan','Laporan'
+  ],
+  anggota: [
+    'Dashboard','Profil Saya','Absensi Saya','Kas Saya',
+    'Jadwal & Agenda','Pengumuman','Galeri','Prestasi Saya'
+  ]
 };
+
 let profile = null;
 let activeMenu = 'Dashboard';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -51,7 +70,7 @@ async function countRows(table, query = q => q) {
 async function dashboardView() {
   profile = await getProfile();
   if (!profile) return loginView('Profil akun belum dibuat atau akun dinonaktifkan. Silakan hubungi admin.');
-  const central = ['ketua_pusat','admin_pusat'].includes(profile.role);
+  const central = profile.role === 'ketua_ranting';
   const scoped = q => central ? q : q.eq('location_id', profile.location_id);
   const [members, locations, meetings, dues] = await Promise.all([
     countRows('members', q => scoped(q).eq('status','aktif')),
