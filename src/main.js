@@ -282,88 +282,141 @@ async function dataAnggotaContent() {
     );
 
     return `
-      ${canAdd ? `
-        <section class="panel">
-          <h3>Tambah Anggota Baru</h3>
-          <p class="muted">
-            Pendaftaran anggota sekaligus pembuatan akun login.
-          </p>
+      ${canAdd ? `  
+<section class="panel" style="padding:20px; border-radius:14px;">
+  <h3 style="margin:0 0 6px; color:#17365d;">
+    🥋 Tambah Anggota Baru
+  </h3>
 
-          ${locations.length === 0 ? `
-            <p class="error">
-              Lokasi latihan belum tersedia atau belum dapat diakses.
-            </p>
-          ` : `
-            <form id="member-form">
-              <label>Nama lengkap anggota</label>
-              <input
-                name="full_name"
-                id="member-full-name"
-                required
-                placeholder="Masukkan nama lengkap"
-              />
+  <p class="muted" style="margin:0 0 22px; font-size:13px;">
+    Pendaftaran anggota sekaligus pembuatan akun login.
+  </p>
 
-              <label>Username untuk login</label>
-              <input
-                name="username"
-                id="member-username"
-                required
-                minlength="3"
-                maxlength="32"
-                placeholder="Username anggota"
-              />
-              <small class="muted">
-                Otomatis dibuat dari nama. Bisa diubah jika sudah digunakan.
-              </small>
+  ${locations.length === 0 ? `
+    <p class="error">
+      Lokasi latihan belum tersedia atau belum dapat diakses.
+    </p>
+  ` : `
+    <form id="member-form" style="display:flex; flex-direction:column; gap:8px;">
 
-              <label>Password awal</label>
-              <input
-                name="password"
-                type="password"
-                required
-                minlength="8"
-                placeholder="Minimal 8 karakter"
-              />
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:7px;">
+          Nama lengkap anggota *
+        </label>
+        <input
+          name="full_name"
+          id="member-full-name"
+          required
+          placeholder="Masukkan nama lengkap"
+          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
+        />
+      </div>
 
-              <label>Lokasi latihan</label>
-              <select name="location_id" required>
-                <option value="">Pilih lokasi latihan</option>
-                ${locationOptions}
-              </select>
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:7px;">
+          Username untuk login *
+        </label>
+        <input
+          name="username"
+          id="member-username"
+          required
+          minlength="3"
+          maxlength="32"
+          placeholder="Username anggota"
+          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
+        />
+        <small class="muted" style="display:block; margin-top:6px;">
+          Otomatis dibuat dari nama. Bisa diubah jika sudah digunakan.
+        </small>
+      </div>
 
-              <label>Alamat</label>
-              <textarea
-                name="address"
-                rows="2"
-                placeholder="Alamat anggota"
-              ></textarea>
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:7px;">
+          Password awal *
+        </label>
+        <input
+          name="password"
+          type="password"
+          required
+          minlength="8"
+          placeholder="Minimal 8 karakter"
+          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
+        />
+      </div>
 
-              <label>Nomor WhatsApp</label>
-              <input
-                name="whatsapp"
-                placeholder="Contoh: 081234567890"
-              />
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:7px;">
+          Lokasi latihan *
+        </label>
+        <select
+          name="location_id"
+          required
+          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px; background:white;"
+        >
+          <option value="">Pilih lokasi latihan</option>
+          ${locationOptions}
+        </select>
+      </div>
 
-              <label>Tanggal bergabung</label>
-              <input
-                name="join_date"
-                type="date"
-              />
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:7px;">
+          Alamat
+        </label>
+        <textarea
+          name="address"
+          rows="3"
+          placeholder="Alamat anggota"
+          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px; resize:vertical;"
+        ></textarea>
+      </div>
 
-              <label>Tingkat sabuk</label>
-              <input
-                name="belt_level"
-                placeholder="Contoh: Polos"
-              />
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:7px;">
+          Nomor WhatsApp
+        </label>
+        <input
+          name="whatsapp"
+          type="tel"
+          placeholder="Contoh: 081234567890"
+          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
+        />
+      </div>
 
-              <button type="submit" id="save-member">
-                Simpan Anggota dan Buat Akun
-              </button>
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:7px;">
+          Tanggal bergabung
+        </label>
+        <input
+          name="join_date"
+          type="date"
+          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
+        />
+      </div>
 
-              <p id="member-message"></p>
-            </form>
-          `}
-        </section>
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:7px;">
+          Tingkat sabuk
+        </label>
+        <input
+          name="belt_level"
+          placeholder="Contoh: Polos"
+          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
+        />
+      </div>
+
+      <button
+        type="submit"
+        id="save-member"
+        style="width:100%; padding:15px; margin-top:12px; border:0; border-radius:10px; background:#b91c1c; color:white; font-weight:700; font-size:15px; cursor:pointer;"
+      >
+        Simpan Anggota dan Buat Akun
+      </button>
+
+      <p id="member-message"></p>
+    </form>
+  `}
+</section>
+
       ` : ''}
 
       
