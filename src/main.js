@@ -51,8 +51,15 @@ async function doLogin(e) {
   e.preventDefault();
   const fd = new FormData(e.currentTarget); const username = String(fd.get('username')).trim(); const password = String(fd.get('password'));
   if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username)) return loginView('Format username tidak valid. Gunakan 3–32 huruf, angka, titik, garis bawah, atau strip.');
-  const { error } = await supabase.auth.signInWithPassword({ email: usernameToInternalEmail(username), password });
-  if (error) return loginView('Username atau password salah, atau akun belum tersedia.');
+  const { data, error } = await supabase.auth.signInWithPassword({
+  email: usernameToInternalEmail(username),
+  password
+});
+
+if (error) {
+  console.error('LOGIN ERROR:', error);
+  return loginView('Gagal login: ' + error.message);
+}
   await dashboardView();
 }
 async function getProfile() {
