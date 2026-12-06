@@ -21,10 +21,20 @@ const roleNames = {
 };
 
 const menus = {
+  
+const menus = {
   ketua_ranting: [
-    'Dashboard', 'Data Anggota', 'Lokasi Latihan',
-    'Absensi', 'Kas & Keuangan', 'Jadwal & Agenda',
-    'Pengumuman', 'Galeri', 'Prestasi', 'Pengaturan'
+    'Dashboard',
+    'Data Anggota',
+    'Manajemen Akun Pengurus',
+    'Lokasi Latihan',
+    'Absensi',
+    'Kas & Keuangan',
+    'Jadwal & Agenda',
+    'Pengumuman',
+    'Galeri',
+    'Prestasi',
+    'Pengaturan'
   ],
   sekretaris: [
     'Dashboard', 'Data Anggota', 'Absensi',
