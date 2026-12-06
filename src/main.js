@@ -3,7 +3,8 @@ import './style.css';
 import {
   supabase,
   isConfigured,
-  usernameToInternalEmail
+  usernameToInternalEmail,
+  createMemberAccount
 } from './supabase.js';
 
 const app = document.querySelector('#app');
@@ -135,6 +136,7 @@ async function doLogin(e) {
     return loginView('Gagal login: ' + error.message);
   }
 
+  activeMenu = 'Dashboard';
   await dashboardView();
 }
 
@@ -164,10 +166,7 @@ async function getProfile() {
 
   if (error) {
     console.error('PROFILE ERROR:', error);
-
-    return {
-      profileError: error.message
-    };
+    return { profileError: error.message };
   }
 
   if (!data) {
@@ -194,9 +193,232 @@ async function countRows(table, query = q => q) {
 
   const { count, error } = await q;
 
-  return error
-    ? '—'
-    : (count ?? 0).toLocaleString('id-ID');
+  return error ? '—' : (count ?? 0).toLocaleString('id-ID');
+}
+
+function canManageMembers() {
+  return [
+    'ketua_ranting',
+    'sekretaris',
+    'pelatih'
+  ].includes(profile?.role);
+}
+
+function usernameFromName(name) {
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.|\.$/g, '')
+    .slice(0, 32);
+}
+
+async function getMemberData() {
+  let locationsQuery = supabase
+    .from('locations')
+    .select('id, name')
+    .eq('is_active', true)
+    .order('name');
+
+  if (profile.role !== 'ketua_ranting') {
+    locationsQuery = locationsQuery.eq(
+      'id',
+      profile.location_id
+    );
+  }
+
+  const { data: locations, error: locationError } =
+    await locationsQuery;
+
+  if (locationError) {
+    throw new Error(
+      'Gagal mengambil lokasi: ' + locationError.message
+    );
+  }
+
+  let membersQuery = supabase
+    .from('members')
+    .select(
+      'id, member_no, fullname, whatsapp, belt_level, status, location_id'
+    )
+    .order('created_at', { ascending: false });
+
+  if (profile.role !== 'ketua_ranting') {
+    membersQuery = membersQuery.eq(
+      'location_id',
+      profile.location_id
+    );
+  }
+
+  const { data: members, error: memberError } =
+    await membersQuery;
+
+  if (memberError) {
+    throw new Error(
+      'Gagal mengambil data anggota: ' + memberError.message
+    );
+  }
+
+  return {
+    locations: locations || [],
+    members: members || []
+  };
+}
+
+async function dataAnggotaContent() {
+  try {
+    const { locations, members } = await getMemberData();
+
+    const canAdd = canManageMembers();
+    const locationOptions = locations.map(location => `
+      <option value="${esc(location.id)}">
+        ${esc(location.name)}
+      </option>
+    `).join('');
+
+    const locationNames = Object.fromEntries(
+      locations.map(location => [
+        location.id,
+        location.name
+      ])
+    );
+
+    return `
+      ${canAdd ? `
+        <section class="panel">
+          <h3>Tambah Anggota Baru</h3>
+          <p class="muted">
+            Pendaftaran anggota sekaligus pembuatan akun login.
+          </p>
+
+          ${locations.length === 0 ? `
+            <p class="error">
+              Lokasi latihan belum tersedia atau belum dapat diakses.
+            </p>
+          ` : `
+            <form id="member-form">
+              <label>Nama lengkap anggota</label>
+              <input
+                name="full_name"
+                id="member-full-name"
+                required
+                placeholder="Masukkan nama lengkap"
+              />
+
+              <label>Username untuk login</label>
+              <input
+                name="username"
+                id="member-username"
+                required
+                minlength="3"
+                maxlength="32"
+                placeholder="Username anggota"
+              />
+              <small class="muted">
+                Otomatis dibuat dari nama. Bisa diubah jika sudah digunakan.
+              </small>
+
+              <label>Password awal</label>
+              <input
+                name="password"
+                type="password"
+                required
+                minlength="8"
+                placeholder="Minimal 8 karakter"
+              />
+
+              <label>Lokasi latihan</label>
+              <select name="location_id" required>
+                <option value="">Pilih lokasi latihan</option>
+                ${locationOptions}
+              </select>
+
+              <label>Alamat</label>
+              <textarea
+                name="address"
+                rows="2"
+                placeholder="Alamat anggota"
+              ></textarea>
+
+              <label>Nomor WhatsApp</label>
+              <input
+                name="whatsapp"
+                placeholder="Contoh: 081234567890"
+              />
+
+              <label>Tanggal bergabung</label>
+              <input
+                name="join_date"
+                type="date"
+              />
+
+              <label>Tingkat sabuk</label>
+              <input
+                name="belt_level"
+                placeholder="Contoh: Polos"
+              />
+
+              <button type="submit" id="save-member">
+                Simpan Anggota dan Buat Akun
+              </button>
+
+              <p id="member-message"></p>
+            </form>
+          `}
+        </section>
+      ` : ''}
+
+      <section class="panel">
+        <h3>Daftar Anggota</h3>
+        <p class="muted">
+          Jumlah anggota ditemukan: ${members.length}
+        </p>
+
+        ${members.length === 0 ? `
+          <p>Belum ada data anggota.</p>
+        ` : `
+          <div style="overflow-x:auto">
+            <table style="width:100%; border-collapse:collapse">
+              <thead>
+                <tr>
+                  <th>No. Anggota</th>
+                  <th>Nama</th>
+                  <th>Lokasi</th>
+                  <th>WhatsApp</th>
+                  <th>Sabuk</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${members.map(member => `
+                  <tr>
+                    <td>${esc(member.member_no || '-')}</td>
+                    <td>${esc(member.fullname)}</td>
+                    <td>
+                      ${esc(locationNames[member.location_id] || '-')}
+                    </td>
+                    <td>${esc(member.whatsapp || '-')}</td>
+                    <td>${esc(member.belt_level || '-')}</td>
+                    <td>${esc(member.status)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
+    `;
+  } catch (error) {
+    console.error('MEMBER DATA ERROR:', error);
+
+    return `
+      <section class="panel">
+        <h3>Data Anggota</h3>
+        <p class="error">${esc(error.message)}</p>
+      </section>
+    `;
+  }
 }
 
 async function dashboardView() {
@@ -238,10 +460,7 @@ async function dashboardView() {
           ? q
           : q.eq('id', profile.location_id)
       ),
-      countRows(
-        'meetings',
-        q => scoped(q)
-      ),
+      countRows('meetings', q => scoped(q)),
       countRows(
         'dues',
         q => scoped(q).gt('remaining_amount', 0)
@@ -251,9 +470,75 @@ async function dashboardView() {
   const roleMenu =
     menus[profile.role] || ['Dashboard'];
 
+  let content = '';
+
+  if (activeMenu === 'Dashboard') {
+    content = `
+      <section class="stats">
+        <article class="stat">
+          <span>Anggota aktif</span>
+          <strong>${members}</strong>
+          <small>Data anggota</small>
+        </article>
+
+        <article class="stat">
+          <span>Lokasi latihan</span>
+          <strong>${locations}</strong>
+          <small>Lokasi dalam akses Anda</small>
+        </article>
+
+        <article class="stat">
+          <span>Pertemuan tercatat</span>
+          <strong>${meetings}</strong>
+          <small>Riwayat latihan</small>
+        </article>
+
+        <article class="stat">
+          <span>Tagihan belum lunas</span>
+          <strong>${dues}</strong>
+          <small>Perlu ditindaklanjuti</small>
+        </article>
+      </section>
+
+      <section class="panel">
+        <h3>Akses dan keamanan</h3>
+        <p>
+          Menu yang tampil disesuaikan dengan jabatan akun.
+          Data tetap dibatasi oleh kebijakan keamanan database.
+        </p>
+        <p class="muted">
+          Lokasi akun:
+          <b>
+            ${esc(
+              profile.locations?.name ||
+              (central ? 'Seluruh lokasi' : 'Belum ditentukan')
+            )}
+          </b>
+        </p>
+      </section>
+    `;
+  } else if (activeMenu === 'Data Anggota') {
+    content = await dataAnggotaContent();
+  } else {
+    content = `
+      <section class="panel">
+        <h3>${esc(activeMenu)}</h3>
+        <p>
+          Kerangka menu <b>${esc(activeMenu)}</b>
+          sudah disiapkan. Modul ini akan diaktifkan
+          bertahap setelah pengaturan data dan hak akses selesai.
+        </p>
+        <p class="muted">
+          Akun Anda:
+          ${esc(profile.username)} ·
+          ${esc(roleNames[profile.role] || profile.role)}
+        </p>
+      </section>
+    `;
+  }
+
   app.innerHTML = `
     <div class="layout">
-
       <aside class="sidebar">
         <div class="brand">
           <div class="crest small">IK</div>
@@ -282,7 +567,6 @@ async function dashboardView() {
       </aside>
 
       <main class="main">
-
         <header class="topbar">
           <div>
             <div class="overline">
@@ -299,7 +583,6 @@ async function dashboardView() {
                   .toUpperCase()
               )}
             </div>
-
             <div>
               <b>
                 ${esc(profile.full_name || profile.username)}
@@ -316,92 +599,22 @@ async function dashboardView() {
             <span class="pill">
               ${esc(roleNames[profile.role] || profile.role)}
             </span>
-
             <h2>
               Selamat datang,
               ${esc(profile.full_name || profile.username)}!
             </h2>
-
             <p>
               Kelola kegiatan perguruan dengan tertib dan terdata.
             </p>
           </div>
-
           <div class="welcome-mark">🥋</div>
         </section>
 
-        ${activeMenu === 'Dashboard' ? `
-          <section class="stats">
-
-            <article class="stat">
-              <span>Anggota aktif</span>
-              <strong>${members}</strong>
-              <small>Data anggota</small>
-            </article>
-
-            <article class="stat">
-              <span>Lokasi latihan</span>
-              <strong>${locations}</strong>
-              <small>Lokasi dalam akses Anda</small>
-            </article>
-
-            <article class="stat">
-              <span>Pertemuan tercatat</span>
-              <strong>${meetings}</strong>
-              <small>Riwayat latihan</small>
-            </article>
-
-            <article class="stat">
-              <span>Tagihan belum lunas</span>
-              <strong>${dues}</strong>
-              <small>Perlu ditindaklanjuti</small>
-            </article>
-
-          </section>
-
-          <section class="panel">
-            <h3>Akses dan keamanan</h3>
-
-            <p>
-              Menu yang tampil disesuaikan dengan jabatan akun.
-              Data tetap dibatasi oleh kebijakan keamanan database.
-            </p>
-
-            <p class="muted">
-              Lokasi akun:
-              <b>
-                ${esc(
-                  profile.locations?.name ||
-                  (central ? 'Seluruh lokasi' : 'Belum ditentukan')
-                )}
-              </b>
-            </p>
-          </section>
-
-        ` : `
-
-          <section class="panel">
-            <h3>${esc(activeMenu)}</h3>
-
-            <p>
-              Kerangka menu <b>${esc(activeMenu)}</b>
-              sudah disiapkan. Modul ini akan diaktifkan
-              bertahap setelah pengaturan data dan hak akses selesai.
-            </p>
-
-            <p class="muted">
-              Akun Anda:
-              ${esc(profile.username)} ·
-              ${esc(roleNames[profile.role] || profile.role)}
-            </p>
-          </section>
-
-        `}
+        ${content}
 
         <footer>
           IKSPI KERASAKTI · Sistem Manajemen Perguruan
         </footer>
-
       </main>
     </div>
   `;
@@ -421,6 +634,75 @@ async function dashboardView() {
       activeMenu = 'Dashboard';
       loginView();
     });
+
+  const memberForm = document.querySelector('#member-form');
+
+  if (memberForm) {
+    const nameInput = document.querySelector('#member-full-name');
+    const usernameInput = document.querySelector('#member-username');
+
+    nameInput.addEventListener('input', () => {
+      if (!usernameInput.dataset.edited) {
+        usernameInput.value = usernameFromName(nameInput.value);
+      }
+    });
+
+    usernameInput.addEventListener('input', () => {
+      usernameInput.dataset.edited = 'true';
+    });
+
+    memberForm.addEventListener('submit', async e => {
+      e.preventDefault();
+
+      const button = document.querySelector('#save-member');
+      const message = document.querySelector('#member-message');
+      const fd = new FormData(memberForm);
+
+      const memberData = {
+        full_name: String(fd.get('full_name') || '').trim(),
+        username: String(fd.get('username') || '').trim().toLowerCase(),
+        password: String(fd.get('password') || ''),
+        location_id: String(fd.get('location_id') || ''),
+        address: String(fd.get('address') || '').trim(),
+        whatsapp: String(fd.get('whatsapp') || '').trim(),
+        join_date: String(fd.get('join_date') || ''),
+        belt_level: String(fd.get('belt_level') || '').trim()
+      };
+
+      if (!memberData.full_name || !memberData.username) {
+        message.textContent = 'Nama dan username wajib diisi.';
+        return;
+      }
+
+      if (memberData.password.length < 8) {
+        message.textContent = 'Password minimal 8 karakter.';
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Menyimpan...';
+      message.textContent = 'Sedang membuat data anggota dan akun login...';
+
+      try {
+        const result = await createMemberAccount(memberData);
+
+        message.textContent =
+          `Berhasil! Nomor anggota: ${result.member_no}. ` +
+          `Username login: ${result.username}.`;
+
+        memberForm.reset();
+        usernameInput.dataset.edited = '';
+
+        await dashboardView();
+      } catch (error) {
+        console.error('CREATE MEMBER ERROR:', error);
+        message.textContent =
+          'Gagal menyimpan: ' + error.message;
+        button.disabled = false;
+        button.textContent = 'Simpan Anggota dan Buat Akun';
+      }
+    });
+  }
 }
 
 async function initializeApp() {
@@ -449,4 +731,4 @@ async function initializeApp() {
 }
 
 initializeApp();
-  
+      
