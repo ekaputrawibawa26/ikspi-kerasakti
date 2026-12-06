@@ -69,10 +69,28 @@ async function dashboardView() {
   document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>{activeMenu=b.dataset.menu;dashboardView();}));
   document.querySelector('#logout').addEventListener('click',async()=>{await supabase.auth.signOut();profile=null;activeMenu='Dashboard';loginView();});
 }
+async function initializeApp() {
+  if (!isConfigured) {
+    loginView();
+    return;
+  }
 
-if (!isConfigured) loginView();
-else {
-  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => { if (!session) { profile=null; loginView(); } });
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (!session) {
+      profile = null;
+      activeMenu = 'Dashboard';
+      loginView();
+    }
+  });
+
   const { data: { session } } = await supabase.auth.getSession();
-  if (session) await dashboardView(); else loginView();
+
+  if (session) {
+    await dashboardView();
+  } else {
+    loginView();
+  }
 }
+
+initializeApp();
+
