@@ -238,11 +238,9 @@ async function getMemberData() {
   }
 
   let membersQuery = supabase
-    .from('members')
-    ..select(
-  'id, member_no, "full name", whatsapp, "belt level", status, location_id, created_at'
-)
-    .order('created_at', { ascending: false });
+  .from('members')
+  .select('id, member_no, "full name", whatsapp, "belt level", status, location_id, created_at')
+  .order('created_at', { ascending: false });
 
   if (profile.role !== 'ketua_ranting') {
     membersQuery = membersQuery.eq(
