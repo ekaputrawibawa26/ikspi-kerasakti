@@ -4,7 +4,9 @@ import {
   supabase,
   isConfigured,
   usernameToInternalEmail,
-  createMemberAccount
+  createMemberAccount,
+  getAppLogo,
+  uploadAppLogo
 } from './supabase.js';
 
 const app = document.querySelector('#app');
@@ -43,6 +45,7 @@ const menus = {
 
 let profile = null;
 let activeMenu = 'Dashboard';
+let appLogo = null;
 
 const esc = s => String(s ?? '').replace(
   /[&<>"']/g,
@@ -55,13 +58,43 @@ const esc = s => String(s ?? '').replace(
   }[c])
 );
 
+function logoHTML(className = 'crest') {
+  if (appLogo) {
+    return `
+      <img
+        src="${esc(appLogo)}"
+        alt="Logo IKSPI KERASAKTI"
+        class="${esc(className)}"
+        style="object-fit:contain; background:white;"
+      />
+    `;
+  }
+
+  return `<div class="${esc(className)}">IK</div>`;
+}
+
+async function refreshAppLogo() {
+  try {
+    appLogo = await getAppLogo();
+  } catch (error) {
+    console.error('GAGAL MEMBACA LOGO:', error);
+    appLogo = null;
+  }
+}
+
 function loginView(message = '') {
   app.innerHTML = `
     <main class="login-page">
       <section class="login-card">
-        <div class="crest">IK</div>
-        <div class="overline">SISTEM MANAJEMEN PERGURUAN</div>
+
+        ${logoHTML('crest')}
+
+        <div class="overline">
+          SISTEM MANAJEMEN PERGURUAN
+        </div>
+
         <h1>IKSPI <span>KERASAKTI</span></h1>
+
         <p class="muted">
           Silakan masuk dengan akun organisasi Anda.
         </p>
@@ -137,6 +170,7 @@ async function doLogin(e) {
   }
 
   activeMenu = 'Dashboard';
+  await refreshAppLogo();
   await dashboardView();
 }
 
@@ -204,6 +238,10 @@ function canManageMembers() {
   ].includes(profile?.role);
 }
 
+function canManageLogo() {
+  return profile?.role === 'ketua_ranting';
+}
+
 function usernameFromName(name) {
   return String(name || '')
     .normalize('NFD')
@@ -238,8 +276,10 @@ async function getMemberData() {
   }
 
   let membersQuery = supabase
-  .from('members')
-  .select('id, member_no, full_name, whatsapp, belt_level, status, location_id, created_at')
+    .from('members')
+    .select(
+      'id, member_no, full_name, whatsapp, belt_level, status, location_id, created_at'
+    );
 
   if (profile.role !== 'ketua_ranting') {
     membersQuery = membersQuery.eq(
@@ -268,6 +308,7 @@ async function dataAnggotaContent() {
     const { locations, members } = await getMemberData();
 
     const canAdd = canManageMembers();
+
     const locationOptions = locations.map(location => `
       <option value="${esc(location.id)}">
         ${esc(location.name)}
@@ -282,196 +323,163 @@ async function dataAnggotaContent() {
     );
 
     return `
-      ${canAdd ? `  
-<section class="panel" style="padding:20px; border-radius:14px;">
-  <h3 style="margin:0 0 6px; color:#17365d;">
-    🥋 Tambah Anggota Baru
-  </h3>
+      ${canAdd ? `
+        <section class="panel" style="padding:20px; border-radius:14px;">
+          <h3 style="margin:0 0 6px; color:#17365d;">
+            🥋 Tambah Anggota Baru
+          </h3>
 
-  <p class="muted" style="margin:0 0 22px; font-size:13px;">
-    Pendaftaran anggota sekaligus pembuatan akun login.
-  </p>
+          <p class="muted" style="margin:0 0 22px; font-size:13px;">
+            Pendaftaran anggota sekaligus pembuatan akun login.
+          </p>
 
-  ${locations.length === 0 ? `
-    <p class="error">
-      Lokasi latihan belum tersedia atau belum dapat diakses.
-    </p>
-  ` : `
-    <form id="member-form" style="display:flex; flex-direction:column; gap:8px;">
+          ${locations.length === 0 ? `
+            <p class="error">
+              Lokasi latihan belum tersedia atau belum dapat diakses.
+            </p>
+          ` : `
+            <form id="member-form" style="display:flex; flex-direction:column; gap:8px;">
 
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:7px;">
-          Nama lengkap anggota *
-        </label>
-        <input
-          name="full_name"
-          id="member-full-name"
-          required
-          placeholder="Masukkan nama lengkap"
-          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
-        />
-      </div>
+              <div>
+                <label>Nama lengkap anggota *</label>
+                <input
+                  name="full_name"
+                  id="member-full-name"
+                  required
+                  placeholder="Masukkan nama lengkap"
+                />
+              </div>
 
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:7px;">
-          Username untuk login *
-        </label>
-        <input
-          name="username"
-          id="member-username"
-          required
-          minlength="3"
-          maxlength="32"
-          placeholder="Username anggota"
-          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
-        />
-        <small class="muted" style="display:block; margin-top:6px;">
-          Otomatis dibuat dari nama. Bisa diubah jika sudah digunakan.
-        </small>
-      </div>
+              <div>
+                <label>Username untuk login *</label>
+                <input
+                  name="username"
+                  id="member-username"
+                  required
+                  minlength="3"
+                  maxlength="32"
+                  placeholder="Username anggota"
+                />
+                <small class="muted">
+                  Otomatis dibuat dari nama. Bisa diubah jika sudah digunakan.
+                </small>
+              </div>
 
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:7px;">
-          Password awal *
-        </label>
-        <input
-          name="password"
-          type="password"
-          required
-          minlength="8"
-          placeholder="Minimal 8 karakter"
-          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
-        />
-      </div>
+              <div>
+                <label>Password awal *</label>
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  minlength="8"
+                  placeholder="Minimal 8 karakter"
+                />
+              </div>
 
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:7px;">
-          Lokasi latihan *
-        </label>
-        <select
-          name="location_id"
-          required
-          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px; background:white;"
-        >
-          <option value="">Pilih lokasi latihan</option>
-          ${locationOptions}
-        </select>
-      </div>
+              <div>
+                <label>Lokasi latihan *</label>
+                <select name="location_id" required>
+                  <option value="">Pilih lokasi latihan</option>
+                  ${locationOptions}
+                </select>
+              </div>
 
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:7px;">
-          Alamat
-        </label>
-        <textarea
-          name="address"
-          rows="3"
-          placeholder="Alamat anggota"
-          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px; resize:vertical;"
-        ></textarea>
-      </div>
+              <div>
+                <label>Alamat</label>
+                <textarea
+                  name="address"
+                  rows="3"
+                  placeholder="Alamat anggota"
+                ></textarea>
+              </div>
 
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:7px;">
-          Nomor WhatsApp
-        </label>
-        <input
-          name="whatsapp"
-          type="tel"
-          placeholder="Contoh: 081234567890"
-          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
-        />
-      </div>
+              <div>
+                <label>Nomor WhatsApp</label>
+                <input
+                  name="whatsapp"
+                  type="tel"
+                  placeholder="Contoh: 081234567890"
+                />
+              </div>
 
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:7px;">
-          Tanggal bergabung
-        </label>
-        <input
-          name="join_date"
-          type="date"
-          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
-        />
-      </div>
+              <div>
+                <label>Tanggal bergabung</label>
+                <input name="join_date" type="date" />
+              </div>
 
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:7px;">
-          Tingkat sabuk
-        </label>
-        <input
-          name="belt_level"
-          placeholder="Contoh: Polos"
-          style="width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:9px;"
-        />
-      </div>
+              <div>
+                <label>Tingkat sabuk</label>
+                <input
+                  name="belt_level"
+                  placeholder="Contoh: Polos"
+                />
+              </div>
 
-      <button
-        type="submit"
-        id="save-member"
-        style="width:100%; padding:15px; margin-top:12px; border:0; border-radius:10px; background:#b91c1c; color:white; font-weight:700; font-size:15px; cursor:pointer;"
-      >
-        Simpan Anggota dan Buat Akun
-      </button>
+              <button
+                type="submit"
+                id="save-member"
+                style="width:100%; padding:15px; margin-top:12px; border:0; border-radius:10px; background:#b91c1c; color:white; font-weight:700; font-size:15px;"
+              >
+                Simpan Anggota dan Buat Akun
+              </button>
 
-      <p id="member-message"></p>
-    </form>
-  `}
-</section>
-
+              <p id="member-message"></p>
+            </form>
+          `}
+        </section>
       ` : ''}
 
-      
-<section class="panel">
-  <h3>Daftar Anggota</h3>
-  <p class="muted">
-    Jumlah anggota ditemukan: ${members.length}
-  </p>
+      <section class="panel">
+        <h3>Daftar Anggota</h3>
+        <p class="muted">
+          Jumlah anggota ditemukan: ${members.length}
+        </p>
 
-  ${members.length === 0 ? `
-    <p>Belum ada data anggota.</p>
-  ` : `
-    <div style="width:100%; overflow-x:auto; border-radius:10px;">
-      <table style="width:100%; min-width:750px; border-collapse:collapse; background:white; font-size:13px;">
-        <thead>
-          <tr style="background:#eaf0f8; color:#17365d;">
-            <th style="padding:13px 10px; text-align:left;">No. Anggota</th>
-            <th style="padding:13px 10px; text-align:left;">Nama Anggota</th>
-            <th style="padding:13px 10px; text-align:left;">Lokasi</th>
-            <th style="padding:13px 10px; text-align:left;">WhatsApp</th>
-            <th style="padding:13px 10px; text-align:left;">Sabuk</th>
-            <th style="padding:13px 10px; text-align:center;">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${members.map(member => `
-            <tr style="border-bottom:1px solid #e5e7eb;">
-              <td style="padding:12px 10px; white-space:nowrap; font-weight:600;">
-                ${esc(member.member_no || '-')}
-              </td>
-              <td style="padding:12px 10px; font-weight:600;">
-                ${esc(member.full_name || '-')}
-              </td>
-              <td style="padding:12px 10px;">
-                ${esc(locationNames[member.location_id] || '-')}
-              </td>
-              <td style="padding:12px 10px; white-space:nowrap;">
-                ${esc(member.whatsapp || '-')}
-              </td>
-              <td style="padding:12px 10px; white-space:nowrap;">
-                ${esc(member.belt_level || '-')}
-              </td>
-              <td style="padding:12px 10px; text-align:center;">
-                <span style="display:inline-block; padding:5px 10px; border-radius:20px; background:#dcfce7; color:#166534; font-size:12px; font-weight:600;">
-                  ${esc(member.status || '-')}
-                </span>
-              </td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-  `}
-</section>
-
+        ${members.length === 0 ? `
+          <p>Belum ada data anggota.</p>
+        ` : `
+          <div style="width:100%; overflow-x:auto; border-radius:10px;">
+            <table style="width:100%; min-width:750px; border-collapse:collapse; background:white; font-size:13px;">
+              <thead>
+                <tr style="background:#eaf0f8; color:#17365d;">
+                  <th style="padding:13px 10px; text-align:left;">No. Anggota</th>
+                  <th style="padding:13px 10px; text-align:left;">Nama Anggota</th>
+                  <th style="padding:13px 10px; text-align:left;">Lokasi</th>
+                  <th style="padding:13px 10px; text-align:left;">WhatsApp</th>
+                  <th style="padding:13px 10px; text-align:left;">Sabuk</th>
+                  <th style="padding:13px 10px; text-align:center;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${members.map(member => `
+                  <tr style="border-bottom:1px solid #e5e7eb;">
+                    <td style="padding:12px 10px; white-space:nowrap; font-weight:600;">
+                      ${esc(member.member_no || '-')}
+                    </td>
+                    <td style="padding:12px 10px; font-weight:600;">
+                      ${esc(member.full_name || '-')}
+                    </td>
+                    <td style="padding:12px 10px;">
+                      ${esc(locationNames[member.location_id] || '-')}
+                    </td>
+                    <td style="padding:12px 10px; white-space:nowrap;">
+                      ${esc(member.whatsapp || '-')}
+                    </td>
+                    <td style="padding:12px 10px; white-space:nowrap;">
+                      ${esc(member.belt_level || '-')}
+                    </td>
+                    <td style="padding:12px 10px; text-align:center;">
+                      <span style="display:inline-block; padding:5px 10px; border-radius:20px; background:#dcfce7; color:#166534; font-size:12px; font-weight:600;">
+                        ${esc(member.status || '-')}
+                      </span>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
     `;
   } catch (error) {
     console.error('MEMBER DATA ERROR:', error);
@@ -483,6 +491,75 @@ async function dataAnggotaContent() {
       </section>
     `;
   }
+}
+
+function pengaturanContent() {
+  if (!canManageLogo()) {
+    return `
+      <section class="panel">
+        <h3>Pengaturan</h3>
+        <p>Anda tidak memiliki izin untuk mengubah logo aplikasi.</p>
+      </section>
+    `;
+  }
+
+  return `
+    <section class="panel" style="padding:20px;">
+      <h3>Pengaturan Logo Aplikasi</h3>
+
+      <p class="muted">
+        Unggah logo baru atau ganti logo yang sedang digunakan.
+      </p>
+
+      <div style="margin:20px 0; text-align:center;">
+        <div
+          style="width:160px; height:160px; margin:auto; display:flex; align-items:center; justify-content:center; border:1px dashed #94a3b8; border-radius:14px; background:#f8fafc; overflow:hidden;"
+        >
+          <img
+            id="logo-preview"
+            src="${esc(appLogo || '')}"
+            alt="Pratinjau logo"
+            style="display:${appLogo ? 'block' : 'none'}; width:100%; height:100%; object-fit:contain;"
+          />
+
+          <span
+            id="logo-placeholder"
+            style="display:${appLogo ? 'none' : 'block'}; font-size:32px; font-weight:bold; color:#17365d;"
+          >
+            IK
+          </span>
+        </div>
+      </div>
+
+      <form id="logo-form">
+        <label for="logo-file">
+          Pilih gambar logo dari HP
+        </label>
+
+        <input
+          id="logo-file"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          required
+          style="width:100%; margin:12px 0;"
+        />
+
+        <small class="muted">
+          Format PNG, JPG, atau WEBP. Maksimal 5 MB.
+        </small>
+
+        <button
+          type="submit"
+          id="save-logo"
+          style="width:100%; padding:14px; margin-top:18px; border:0; border-radius:10px; background:#b91c1c; color:white; font-weight:700;"
+        >
+          Simpan Logo
+        </button>
+
+        <p id="logo-message" aria-live="polite"></p>
+      </form>
+    </section>
+  `;
 }
 
 async function dashboardView() {
@@ -583,6 +660,8 @@ async function dashboardView() {
     `;
   } else if (activeMenu === 'Data Anggota') {
     content = await dataAnggotaContent();
+  } else if (activeMenu === 'Pengaturan') {
+    content = pengaturanContent();
   } else {
     content = `
       <section class="panel">
@@ -605,7 +684,7 @@ async function dashboardView() {
     <div class="layout">
       <aside class="sidebar">
         <div class="brand">
-          <div class="crest small">IK</div>
+          ${logoHTML('crest small')}
           <div>
             <b>IKSPI</b>
             <span>KERASAKTI</span>
@@ -745,7 +824,8 @@ async function dashboardView() {
 
       button.disabled = true;
       button.textContent = 'Menyimpan...';
-      message.textContent = 'Sedang membuat data anggota dan akun login...';
+      message.textContent =
+        'Sedang membuat data anggota dan akun login...';
 
       try {
         const result = await createMemberAccount(memberData);
@@ -767,6 +847,79 @@ async function dashboardView() {
       }
     });
   }
+
+  const logoForm = document.querySelector('#logo-form');
+
+  if (logoForm) {
+    const fileInput = document.querySelector('#logo-file');
+    const preview = document.querySelector('#logo-preview');
+    const placeholder = document.querySelector('#logo-placeholder');
+    const saveButton = document.querySelector('#save-logo');
+    const message = document.querySelector('#logo-message');
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+
+      if (!file) return;
+
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        message.textContent = 'Gunakan gambar PNG, JPG, atau WEBP.';
+        fileInput.value = '';
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        message.textContent = 'Ukuran gambar maksimal 5 MB.';
+        fileInput.value = '';
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = 'block';
+      placeholder.style.display = 'none';
+      message.textContent = 'Pratinjau logo siap. Tekan Simpan Logo jika sudah sesuai.';
+    });
+
+    logoForm.addEventListener('submit', async e => {
+      e.preventDefault();
+
+      const file = fileInput.files?.[0];
+
+      if (!file) {
+        message.textContent = 'Pilih gambar logo terlebih dahulu.';
+        return;
+      }
+
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        message.textContent = 'Format gambar tidak didukung.';
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        message.textContent = 'Ukuran gambar maksimal 5 MB.';
+        return;
+      }
+
+      saveButton.disabled = true;
+      saveButton.textContent = 'Mengunggah...';
+      message.textContent = 'Sedang mengunggah logo...';
+
+      try {
+        appLogo = await uploadAppLogo(file);
+
+        message.textContent = 'Logo berhasil disimpan!';
+
+        await dashboardView();
+      } catch (error) {
+        console.error('UPLOAD LOGO ERROR:', error);
+        message.textContent =
+          'Gagal mengunggah logo: ' + error.message;
+
+        saveButton.disabled = false;
+        saveButton.textContent = 'Simpan Logo';
+      }
+    });
+  }
 }
 
 async function initializeApp() {
@@ -774,6 +927,8 @@ async function initializeApp() {
     loginView();
     return;
   }
+
+  await refreshAppLogo();
 
   supabase.auth.onAuthStateChange((_event, session) => {
     if (!session) {
@@ -795,4 +950,3 @@ async function initializeApp() {
 }
 
 initializeApp();
-      
