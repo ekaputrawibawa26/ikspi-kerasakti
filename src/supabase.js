@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 // Konfigurasi Supabase
 const SUPABASE_URL = 'https://orkttckinqcmznmkdszs.supabase.co';
 
-const SUPABASE_ANON_KEY = 'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZz';
+const SUPABASE_ANON_KEY = 'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZzQrz';
 
 export const isConfigured =
   SUPABASE_URL.startsWith('https://') &&
