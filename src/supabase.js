@@ -97,3 +97,28 @@ export const uploadAppLogo = async (file) => {
 
   return logoUrl;
 };
+export async function createManagementAccount({
+  username,
+  full_name,
+  password,
+  role,
+  location_ids
+}) {
+  const { data, error } = await supabase.functions.invoke(
+    'create-management-account',
+    {
+      body: {
+        username,
+        full_name,
+        password,
+        role,
+        location_ids
+      }
+    }
+  );
+
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+
+  return data;
+}
