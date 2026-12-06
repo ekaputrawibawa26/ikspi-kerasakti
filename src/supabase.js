@@ -1,10 +1,9 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-// Konfigurasi Supabase
 const SUPABASE_URL = 'https://orkttckinqcmznmkdszs.supabase.co';
 
-const SUPABASE_ANON_KEY = 'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZzQrz';
+const SUPABASE_ANON_KEY = 'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZz';
 
 export const isConfigured =
   SUPABASE_URL.startsWith('https://') &&
@@ -16,3 +15,28 @@ export const supabase = isConfigured
 
 export const usernameToInternalEmail = username =>
   `${username.trim().toLowerCase()}@ikspi.local`;
+
+export const createMemberAccount = async (memberData) => {
+  if (!supabase) {
+    throw new Error('Supabase belum dikonfigurasi');
+  }
+
+  const { data, error } = await supabase.functions.invoke(
+    'create-member-account',
+    {
+      body: memberData
+    }
+  );
+
+  if (error) {
+    throw new Error(
+      data?.error || error.message || 'Gagal membuat akun anggota'
+    );
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+};
