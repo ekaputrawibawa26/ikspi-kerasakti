@@ -2412,6 +2412,9 @@ async function dashboardView(){
 
   }else if(activeMenu==='Kas Saya'){
     content=await kasSayaContent();
+  
+  }else if(activeMenu==='Profil Saya'){
+  content=await profilSayaContent();
 
   }else if(activeMenu==='Jadwal & Agenda'){
     content=await jadwalAgendaContent();
@@ -2499,7 +2502,7 @@ async function dashboardView(){
 
         ${content}
 
-        <footer>IKSPI KERASAKTI · Sistem Manajemen Perguruan</footer>
+        <footer>IKSPI KERASAKTI MANGUNJAYA· Sistem Manajemen Perguruan</footer>
       </main>
     </div>
   `;
@@ -3072,6 +3075,106 @@ function bindFinanceForms(){
       b.disabled=false;
     }
   });
+}
+
+async function profilSayaContent(){
+  if(!profile?.member_id){
+    return `
+      <section class="panel">
+        <h3>Profil Saya</h3>
+        <p>Akun ini belum terhubung dengan data anggota.</p>
+        <p class="muted">Silakan hubungi pengurus untuk menghubungkan akun dengan data anggota.</p>
+      </section>
+    `;
+  }
+
+  const {data,error}=await supabase
+    .from('members')
+    .select(`
+      member_no,
+      full_name,
+      photo_url,
+      address,
+      whatsapp,
+      join_date,
+      belt_level,
+      status
+    `)
+    .eq('id',profile.member_id)
+    .maybeSingle();
+
+  if(error){
+    console.error('Gagal membaca profil anggota:',error);
+    return `
+      <section class="panel">
+        <h3>Profil Saya</h3>
+        <p>Gagal membaca data profil anggota.</p>
+        <p class="muted">${esc(error.message)}</p>
+      </section>
+    `;
+  }
+
+  if(!data){
+    return `
+      <section class="panel">
+        <h3>Profil Saya</h3>
+        <p>Data anggota tidak ditemukan.</p>
+      </section>
+    `;
+  }
+
+  const foto=data.photo_url
+    ? `<img src="${esc(data.photo_url)}" alt="Foto anggota"
+        style="width:110px;height:110px;object-fit:cover;border-radius:50%;">`
+    : `<div class="avatar" style="width:110px;height:110px;font-size:36px;">
+        ${esc((data.full_name||'A').slice(0,1).toUpperCase())}
+      </div>`;
+
+  const tanggal=data.join_date
+    ? new Date(data.join_date+'T00:00:00').toLocaleDateString('id-ID',{
+        day:'numeric',
+        month:'long',
+        year:'numeric'
+      })
+    : '—';
+
+  return `
+    <section class="panel">
+      <h3>Profil Saya</h3>
+
+      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:20px 0;">
+        ${foto}
+        <div>
+          <h2 style="margin:0 0 8px;">${esc(data.full_name||'—')}</h2>
+          <span class="pill">${esc(data.member_no||'—')}</span>
+        </div>
+      </div>
+
+      <div class="stats">
+        <article class="stat">
+          <span>Nomor Anggota</span>
+          <strong>${esc(data.member_no||'—')}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Tingkat Sabuk</span>
+          <strong>${esc(data.belt_level||'—')}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Status Anggota</span>
+          <strong>${esc(data.status||'—')}</strong>
+        </article>
+      </div>
+
+      <div style="margin-top:20px;">
+        <p><b>Nama lengkap</b><br>${esc(data.full_name||'—')}</p>
+        <p><b>Alamat</b><br>${esc(data.address||'—')}</p>
+        <p><b>WhatsApp</b><br>${esc(data.whatsapp||'—')}</p>
+        <p><b>Tanggal bergabung</b><br>${esc(tanggal)}</p>
+      </div>
+    </section>
+  `;
 }
 
 /* =========================
