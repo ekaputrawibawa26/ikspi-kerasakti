@@ -2454,6 +2454,7 @@ async function dashboardView(){
           <div>
             <b>IKSPI</b>
             <span>KERASAKTI</span>
+            <span>MANGUNJAYA</span>
           </div>
         </div>
 
