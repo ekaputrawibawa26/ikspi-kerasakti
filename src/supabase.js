@@ -1,9 +1,11 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://orkttckinqcmznmkdszs.supabase.co';
+const SUPABASE_URL =
+  'https://orkttckinqcmznmkdszs.supabase.co';
 
-const SUPABASE_ANON_KEY = 'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZzQrz';
+const SUPABASE_ANON_KEY =
+  'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZz';
 
 export const isConfigured =
   SUPABASE_URL.startsWith('https://') &&
@@ -16,26 +18,70 @@ export const supabase = isConfigured
 export const usernameToInternalEmail = username =>
   `${username.trim().toLowerCase()}@ikspi.local`;
 
+// PEMBANTU PEMANGGILAN EDGE FUNCTION
+async function invokeEdgeFunction(functionName, body) {
+  if (!supabase) {
+    throw new Error('Supabase belum dikonfigurasi');
+  }
+
+  const { data, error } = await supabase.functions.invoke(
+    functionName,
+    { body }
+  );
+
+  if (error) {
+    let serverMessage = data?.error || '';
+    let status = '';
+
+    if (error.context) {
+      status = error.context.status || '';
+
+      if (error.context instanceof Response) {
+        try {
+          const responseData = await error.context.clone().json();
+          serverMessage =
+            responseData?.error ||
+            responseData?.message ||
+            serverMessage;
+        } catch {
+          try {
+            serverMessage = await error.context.clone().text();
+          } catch {
+            // Gunakan pesan error bawaan jika respons tidak terbaca.
+          }
+        }
+      }
+    }
+
+    const message =
+      serverMessage ||
+      error.message ||
+      'Terjadi kesalahan saat menghubungi server';
+
+    throw new Error(
+      status
+        ? `${message} (HTTP ${status})`
+        : message
+    );
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+}
+
 // MEMBUAT AKUN ANGGOTA
 export const createMemberAccount = async (memberData) => {
   if (!supabase) {
     throw new Error('Supabase belum dikonfigurasi');
   }
 
-  const { data, error } = await supabase.functions.invoke(
+  return await invokeEdgeFunction(
     'create-member-account',
-    { body: memberData }
+    memberData
   );
-
-  if (error) {
-    throw new Error(
-      data?.error || error.message || 'Gagal membuat akun anggota'
-    );
-  }
-
-  if (data?.error) throw new Error(data.error);
-
-  return data;
 };
 
 // MEMBUAT AKUN PENGURUS
@@ -62,28 +108,16 @@ export async function createManagementAccount({
     throw new Error('Jabatan pengurus tidak valid');
   }
 
-  const { data, error } = await supabase.functions.invoke(
+  return await invokeEdgeFunction(
     'create-management-account',
     {
-      body: {
-        username,
-        full_name,
-        password,
-        role,
-        location_ids
-      }
+      username,
+      full_name,
+      password,
+      role,
+      location_ids
     }
   );
-
-  if (error) {
-    throw new Error(
-      data?.error || error.message || 'Gagal membuat akun pengurus'
-    );
-  }
-
-  if (data?.error) throw new Error(data.error);
-
-  return data;
 }
 
 // MENGAMBIL LOGO APLIKASI
