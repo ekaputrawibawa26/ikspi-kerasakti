@@ -2666,9 +2666,7 @@ async function galeriContent(){
    FORM UTAMA
 ========================= */
 
-function bindForms(){
-    document.querySelectorAll('[data-member-account-action]').forEach(button=>{
-    button.onclick=async()=>{
+function bindForms();
       const action=button.dataset.memberAccountAction;
       const profileId=button.dataset.profileId;
 
