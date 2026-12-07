@@ -276,6 +276,49 @@ async function dataAnggotaContent(){
               <input name="password" type="password" required minlength="8">
 
               <label>Lokasi latihan *</label>
+
+
+async function dataAnggotaContent(){
+  try{
+    const {locations,members}=await getMemberData();
+    const canAdd=canManageMembers();
+
+    const locNames=Object.fromEntries(
+      locations.map(x=>[x.id,x.name])
+    );
+
+    const {data:accounts,error:accountError}=await supabase
+      .from('profiles')
+      .select('id,member_id,username,is_active,is_deleted')
+      .eq('role','anggota');
+
+    if(accountError)throw accountError;
+
+    const accountMap=Object.fromEntries(
+      (accounts||[]).map(a=>[a.member_id,a])
+    );
+
+    return `
+      ${canAdd?`
+        <section class="panel" style="padding:20px">
+          <h3>🥋 Tambah Anggota Baru</h3>
+          <p class="muted">Pendaftaran anggota sekaligus pembuatan akun login.</p>
+
+          ${!locations.length?`
+            <p class="error">Lokasi latihan belum tersedia.</p>
+          `:`
+            <form id="member-form" style="display:flex;flex-direction:column;gap:9px">
+              <label>Nama lengkap *</label>
+              <input name="full_name" id="member-full-name" required>
+
+              <label>Username login *</label>
+              <input name="username" id="member-username" required minlength="3" maxlength="32">
+              <small class="muted">Otomatis dibuat dari nama.</small>
+
+              <label>Password awal *</label>
+              <input name="password" type="password" required minlength="8">
+
+              <label>Lokasi latihan *</label>
               <select name="location_id" required>
                 <option value="">Pilih lokasi</option>
                 ${locations.map(x=>`
@@ -310,7 +353,7 @@ async function dataAnggotaContent(){
           <p>Belum ada data anggota.</p>
         `:`
           <div style="overflow-x:auto">
-            <table style="width:100%;min-width:700px;border-collapse:collapse">
+            <table style="width:100%;min-width:850px;border-collapse:collapse">
               <thead>
                 <tr>
                   <th>No. Anggota</th>
@@ -318,21 +361,68 @@ async function dataAnggotaContent(){
                   <th>Lokasi</th>
                   <th>WhatsApp</th>
                   <th>Sabuk</th>
-                  <th>Status</th>
-                  <th>Tindakan</th>
+                  <th>Status Anggota</th>
+                  <th>Status Akun</th>
+                  ${canAdd?'<th>Tindakan</th>':''}
                 </tr>
               </thead>
               <tbody>
-                ${members.map(m=>`
-                  <tr>
-                    <td>${esc(m.member_no||'-')}</td>
-                    <td>${esc(m.full_name)}</td>
-                    <td>${esc(locNames[m.location_id]||'-')}</td>
-                    <td>${esc(m.whatsapp||'-')}</td>
-                    <td>${esc(m.belt_level||'-')}</td>
-                    <td>${esc(m.status||'-')}</td>
-                  </tr>
-                `).join('')}
+                ${members.map(m=>{
+                  const a=accountMap[m.id];
+
+                  let accountStatus='Belum memiliki akun';
+
+                  if(a?.is_deleted){
+                    accountStatus='Dihapus permanen';
+                  }else if(a?.is_active){
+                    accountStatus='Aktif';
+                  }else if(a){
+                    accountStatus='Nonaktif';
+                  }
+
+                  return `
+                    <tr>
+                      <td>${esc(m.member_no||'-')}</td>
+                      <td>${esc(m.full_name)}</td>
+                      <td>${esc(locNames[m.location_id]||'-')}</td>
+                      <td>${esc(m.whatsapp||'-')}</td>
+                      <td>${esc(m.belt_level||'-')}</td>
+                      <td>${esc(m.status||'-')}</td>
+                      <td>${esc(accountStatus)}</td>
+
+                      ${canAdd?`
+                        <td>
+                          ${a&&!a.is_deleted?`
+                            <div style="display:flex;gap:6px;flex-wrap:wrap">
+                              ${a.is_active?`
+                                <button type="button"
+                                  data-member-account-action="deactivate"
+                                  data-profile-id="${esc(a.id)}"
+                                  style="background:#d97706">
+                                  Nonaktifkan
+                                </button>
+                              `:`
+                                <button type="button"
+                                  data-member-account-action="activate"
+                                  data-profile-id="${esc(a.id)}"
+                                  style="background:#15803d">
+                                  Aktifkan Kembali
+                                </button>
+                              `}
+
+                              <button type="button"
+                                data-member-account-action="delete"
+                                data-profile-id="${esc(a.id)}"
+                                style="background:#dc2626">
+                                Hapus Permanen
+                              </button>
+                            </div>
+                          `:a?.is_deleted?'—':'Belum ada akun'}
+                        </td>
+                      `:''}
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
