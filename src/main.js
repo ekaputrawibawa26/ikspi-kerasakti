@@ -2645,7 +2645,7 @@ async function galeriContent(){
    FORM UTAMA
 ========================= */
 
-function bindForms();
+function bindForms(){
       const action=button.dataset.memberAccountAction;
       const profileId=button.dataset.profileId;
 
