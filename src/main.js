@@ -253,35 +253,6 @@ async function dataAnggotaContent(){
   try{
     const {locations,members}=await getMemberData();
     const canAdd=canManageMembers();
-    const locNames=Object.fromEntries(locations.map(x=>[x.id,x.name]));
-
-    return `
-      ${canAdd?`
-        <section class="panel" style="padding:20px">
-          <h3>🥋 Tambah Anggota Baru</h3>
-          <p class="muted">Pendaftaran anggota sekaligus pembuatan akun login.</p>
-
-          ${!locations.length?`
-            <p class="error">Lokasi latihan belum tersedia.</p>
-          `:`
-            <form id="member-form" style="display:flex;flex-direction:column;gap:9px">
-              <label>Nama lengkap *</label>
-              <input name="full_name" id="member-full-name" required>
-
-              <label>Username login *</label>
-              <input name="username" id="member-username" required minlength="3" maxlength="32">
-              <small class="muted">Otomatis dibuat dari nama.</small>
-
-              <label>Password awal *</label>
-              <input name="password" type="password" required minlength="8">
-
-              <label>Lokasi latihan *</label>
-
-
-async function dataAnggotaContent(){
-  try{
-    const {locations,members}=await getMemberData();
-    const canAdd=canManageMembers();
 
     const locNames=Object.fromEntries(
       locations.map(x=>[x.id,x.name])
@@ -390,36 +361,36 @@ async function dataAnggotaContent(){
                       <td>${esc(m.status||'-')}</td>
                       <td>${esc(accountStatus)}</td>
 
-                      ${canAdd?`
-                        <td>
-                          ${a&&!a.is_deleted?`
-                            <div style="display:flex;gap:6px;flex-wrap:wrap">
-                              ${a.is_active?`
-                                <button type="button"
-                                  data-member-account-action="deactivate"
-                                  data-profile-id="${esc(a.id)}"
-                                  style="background:#d97706;color:white;display:inline-block;position:relative;z-index:10;cursor:pointer;pointer-events:auto"
-                                  Nonaktifkan
-                                </button>
-                              `:`
-                                <button type="button"
-                                  data-member-account-action="activate"
-                                  data-profile-id="${esc(a.id)}"
-                                  style="background:#15803d;color:white;display:inline-block;position:relative;z-index:10;cursor:pointer;pointer-events:auto"
-                                  Aktifkan Kembali
-                                </button>
-                              `}
+     ${canAdd?`
+  <td>
+    ${a&&!a.is_deleted?`
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${a.is_active?`
+          <button type="button"
+            data-member-account-action="deactivate"
+            data-profile-id="${esc(a.id)}"
+            style="background:#d97706;color:white">
+            Nonaktifkan
+          </button>
+        `:`
+          <button type="button"
+            data-member-account-action="activate"
+            data-profile-id="${esc(a.id)}"
+            style="background:#15803d;color:white">
+            Aktifkan Kembali
+          </button>
+        `}
 
-                              <button type="button"
-                                data-member-account-action="delete"
-                                data-profile-id="${esc(a.id)}"
-                                style="background:#dc2626;color:white;display:inline-block;position:relative;z-index:10;cursor:pointer;pointer-events:auto"
-                                Hapus Permanen
-                              </button>
-                            </div>
-                          `:a?.is_deleted?'—':'Belum ada akun'}
-                        </td>
-                      `:''}
+        <button type="button"
+          data-member-account-action="delete"
+          data-profile-id="${esc(a.id)}"
+          style="background:#dc2626;color:white">
+          Hapus Permanen
+        </button>
+      </div>
+    `:a?.is_deleted?'—':'Belum ada akun'}
+  </td>
+`:''}
                     </tr>
                   `;
                 }).join('')}
