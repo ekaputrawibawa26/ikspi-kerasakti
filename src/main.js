@@ -1942,7 +1942,10 @@ async function dashboardView(){
     content=await pengumumanContent();
     
   }else if(activeMenu==='Prestasi'){
-    content=await prestasiContent();
+  content=await prestasiContent();
+
+  }else if(activeMenu==='Prestasi Saya'){
+  content=await prestasiContent();
     
   }else if(activeMenu==='Galeri'){
     content=await galeriContent();
