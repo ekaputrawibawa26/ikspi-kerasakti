@@ -1937,7 +1937,8 @@ async function dashboardView(){
 
   }else if(activeMenu==='Jadwal & Agenda'){
     content=await jadwalAgendaContent();
-
+  }else if(activeMenu==='Pengumuman'){
+    content=await pengumumanContent();
   }else if(activeMenu==='Pengaturan'){
     content=pengaturanContent();
 
