@@ -332,6 +332,7 @@ console.log('PETA AKUN ANGGOTA:', accountMap);
                   <th>Nama</th>
                   <th>Lokasi</th>
                   <th>WhatsApp</th>
+                  <th>Alamat</th>
                   <th>Sabuk</th>
                   <th>Status Anggota</th>
                   <th>Status Akun</th>
@@ -358,6 +359,7 @@ console.log('PETA AKUN ANGGOTA:', accountMap);
                       <td>${esc(m.full_name)}</td>
                       <td>${esc(locNames[m.location_id]||'-')}</td>
                       <td>${esc(m.whatsapp||'-')}</td>
+                      <td>${esc(m.address||'-')}</td>
                       <td>${esc(m.belt_level||'-')}</td>
                       <td>${esc(m.status||'-')}</td>
                       <td>${esc(accountStatus)}</td>
