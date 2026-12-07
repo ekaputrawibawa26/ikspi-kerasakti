@@ -5,7 +5,7 @@ const SUPABASE_URL =
   'https://orkttckinqcmznmkdszs.supabase.co';
 
 const SUPABASE_ANON_KEY =
-  'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZz';
+  'sb_publishable_0tVN4bzHTLbpzFNuujl91w_S4zZzQrz';
 
 export const isConfigured =
   SUPABASE_URL.startsWith('https://') &&
