@@ -2667,6 +2667,41 @@ async function galeriContent(){
 ========================= */
 
 function bindForms(){
+    document.querySelectorAll('[data-member-account-action]').forEach(button=>{
+    button.onclick=async()=>{
+      const action=button.dataset.memberAccountAction;
+      const profileId=button.dataset.profileId;
+
+      const prompts={
+        deactivate:'Nonaktifkan akun anggota ini?',
+        activate:'Aktifkan kembali akun anggota ini?',
+        delete:'Hapus permanen akun login anggota ini?'
+      };
+
+      if(!prompts[action]||!profileId)return;
+      if(!confirm(prompts[action]))return;
+
+      button.disabled=true;
+
+      try{
+        const {data,error}=await supabase.functions.invoke(
+          'manage-member-account',
+          {body:{profile_id:profileId,action}}
+        );
+
+        if(error)throw error;
+        if(data?.error)throw new Error(data.error);
+        if(data?.success!==true)throw new Error('Perubahan tidak berhasil.');
+
+        alert(data.message||'Berhasil.');
+        await dashboardView();
+
+      }catch(err){
+        alert('Gagal: '+err.message);
+        button.disabled=false;
+      }
+    };
+  });
   const attendanceLoad=document.querySelector('#attendance-load-form');
 
   attendanceLoad?.addEventListener('submit',async e=>{
