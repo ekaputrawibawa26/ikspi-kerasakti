@@ -1,4 +1,3 @@
-
 import './style.css';
 import {
   supabase, isConfigured, usernameToInternalEmail,
@@ -132,12 +131,13 @@ async function getProfile(){
 
   const {data,error}=await supabase
     .from('profiles')
-    .select('id,username,full_name,role,location_id,member_id,is_active,locations(name)')
+    .select('id,username,full_name,role,location_id,member_id,is_active,is_deleted,locations(name)')
     .eq('id',user.id)
     .single();
 
   if(error)return {profileError:error.message};
   if(!data)return {profileError:'Profil tidak ditemukan.'};
+  if(data.is_deleted)return {profileError:'Akun ini sudah dihapus permanen.'};
   if(!data.is_active)return {profileError:'Akun belum aktif. Hubungi admin.'};
 
   return data;
@@ -217,7 +217,7 @@ async function getMemberData(){
   const [
     {data:locations,error:le},
     {data:members,error:me}
-  ]=await Promise.all([lq,mq]);
+    ]=await Promise.all([lq,mq]);
 
   if(le)throw le;
   if(me)throw me;
@@ -313,6 +313,7 @@ async function dataAnggotaContent(){
                   <th>WhatsApp</th>
                   <th>Sabuk</th>
                   <th>Status</th>
+                  <th>Tindakan</th>
                 </tr>
               </thead>
               <tbody>
@@ -356,7 +357,7 @@ async function manajemenAkunContent(){
       getActiveLocations(),
       supabase
         .from('profiles')
-        .select('id,username,full_name,role,is_active')
+        .select('id,username,full_name,role,is_active,is_deleted')
         .in('role',['sekretaris','pelatih','bendahara'])
         .order('full_name')
     ]);
@@ -419,6 +420,7 @@ async function manajemenAkunContent(){
                   <th>Username</th>
                   <th>Jabatan</th>
                   <th>Status</th>
+                  <th>Tindakan</th>
                 </tr>
               </thead>
               <tbody>
@@ -427,7 +429,31 @@ async function manajemenAkunContent(){
                     <td>${esc(a.full_name)}</td>
                     <td>${esc(a.username)}</td>
                     <td>${esc(roleNames[a.role])}</td>
-                    <td>${a.is_active?'Aktif':'Nonaktif'}</td>
+                    <td>
+                      ${a.is_deleted
+                        ? '<span style="color:#dc2626;font-weight:700">Dihapus permanen</span>'
+                        : a.is_active
+                          ? '<span style="color:#15803d;font-weight:700">Aktif</span>'
+                          : '<span style="color:#b45309;font-weight:700">Nonaktif</span>'}
+                    </td>
+                    <td>
+                      ${!a.is_deleted?`
+                        <div style="display:flex;gap:6px;flex-wrap:wrap">
+                          ${a.is_active?`
+                            <button type="button" data-account-action="deactivate"
+                              data-profile-id="${esc(a.id)}"
+                              style="background:#d97706">Nonaktifkan</button>
+                          `:`
+                            <button type="button" data-account-action="activate"
+                              data-profile-id="${esc(a.id)}"
+                              style="background:#15803d">Aktifkan Kembali</button>
+                          `}
+                          <button type="button" data-account-action="delete"
+                            data-profile-id="${esc(a.id)}"
+                            style="background:#dc2626">Hapus Permanen</button>
+                        </div>
+                      `:'—'}
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -440,7 +466,6 @@ async function manajemenAkunContent(){
     return `<section class="panel"><p class="error">${esc(e.message)}</p></section>`;
   }
 }
-
 /* =========================
    LOKASI LATIHAN
 ========================= */
@@ -621,7 +646,7 @@ async function loadAttendanceRoster(locationId,meetingDate,title){
           <p id="attendance-message" aria-live="polite"></p>
         </form>
       </section>
-    `;
+      `;
 
     document.querySelector('#attendance-save-form')
       .addEventListener('submit',saveAttendance);
@@ -790,7 +815,6 @@ async function jadwalAgendaContent(){
         <section class="panel" style="padding:20px">
           <h3 id="event-form-title">Buat Jadwal / Agenda Baru</h3>
           <p class="muted">Isi informasi kegiatan perguruan di bawah ini.</p>
-
           ${!isCentral()&&!locations.length?`
             <p class="error">Akun Anda belum memiliki lokasi penugasan.</p>
           `:`
@@ -971,7 +995,6 @@ function bindEventForms(){
         }
 
         if(result.error)throw result.error;
-
         editingEventId=null;
         await dashboardView();
 
@@ -1331,7 +1354,7 @@ function financeHTML(locations,locationId,data){
                 </tr>
               `).join('')}
             </tbody>
-          </table>
+            </table>
         </div>
       `}
     </section>
@@ -1511,7 +1534,7 @@ async function kasSayaContent(){
               </tbody>
             </table>
           </div>
-        `:'<p>Belum ada pembayaran.</p>'}
+          `:'<p>Belum ada pembayaran.</p>'}
       </section>
     `;
 
@@ -1870,7 +1893,6 @@ function bindForms(){
 
     try{
       const r=await createManagementAccount(data);
-
       m.textContent='Akun berhasil dibuat: '+(r?.username||data.username);
 
       await dashboardView();
@@ -1879,6 +1901,53 @@ function bindForms(){
       m.textContent='Gagal: '+err.message;
       b.disabled=false;
     }
+  });
+
+  document.querySelectorAll('[data-account-action]').forEach(button=>{
+    button.addEventListener('click',async()=>{
+      const action=button.dataset.accountAction;
+      const profileId=button.dataset.profileId;
+
+      const prompts={
+        deactivate:'Nonaktifkan akun ini? Pengurus tidak dapat login sampai akun diaktifkan kembali.',
+        activate:'Aktifkan kembali akun ini agar pengurus dapat login?',
+        delete:'HAPUS PERMANEN akun login ini? Akun tidak dapat diaktifkan kembali. Profil dan seluruh riwayat kegiatan tetap disimpan.'
+      };
+
+      if(!prompts[action]||!profileId)return;
+      if(!confirm(prompts[action]))return;
+
+      button.disabled=true;
+      const originalText=button.textContent;
+      button.textContent='Memproses...';
+
+      try{
+        const {data,error}=await supabase.functions.invoke(
+          'manage-management-account',
+          {body:{profile_id:profileId,action}}
+        );
+
+        if(error){
+          let message=error.message||'Gagal mengelola akun.';
+          if(error.context?.json){
+            const detail=await error.context.json().catch(()=>null);
+            if(detail?.error)message=detail.error;
+          }
+          throw new Error(message);
+        }
+
+        if(data?.error)throw new Error(data.error);
+        if(data?.success!==true)throw new Error('Server tidak mengonfirmasi perubahan akun.');
+
+        alert(data.message||'Perubahan akun berhasil disimpan.');
+        await dashboardView();
+
+      }catch(err){
+        alert('Gagal: '+err.message);
+        button.disabled=false;
+        button.textContent=originalText;
+      }
+    });
   });
 
   const location=document.querySelector('#location-form');
@@ -1994,7 +2063,7 @@ function bindFinanceForms(){
     if(!duesId||!Number.isInteger(amount)||amount<=0||amount>remaining){
       m.textContent=`Nominal harus lebih dari 0 dan tidak melebihi sisa tagihan (${rupiah(remaining)}).`;
       return;
-    }
+      }
 
     b.disabled=true;
 
