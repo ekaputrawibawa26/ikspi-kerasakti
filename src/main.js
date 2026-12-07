@@ -28,7 +28,12 @@ let appLogo=null;
 let accessibleLocations=[];
 let selectedFinanceLocation=null;
 let editingEventId=null;
+let editingAnnouncementId=null;
 
+const canManageAnnouncements=()=>[
+  'ketua_ranting',
+  'sekretaris'
+].includes(profile?.role);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({
   '&':'&amp;',
   '<':'&lt;',
