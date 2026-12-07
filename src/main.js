@@ -1377,6 +1377,196 @@ function bindAnnouncementForms(){
     });
   });
               }
+
+function resetAchievementForm(){
+  editingAchievementId=null;
+
+  const form=document.querySelector('#achievement-form');
+  if(!form)return;
+
+  form.reset();
+
+  document.querySelector('#achievement-form-title').textContent='Tambah Prestasi';
+  document.querySelector('#save-achievement').textContent='Simpan Prestasi';
+  document.querySelector('#cancel-achievement-edit').style.display='none';
+}
+
+async function bindAchievementForms(){
+  const form=document.querySelector('#achievement-form');
+
+  if(form){
+    document.querySelector('#cancel-achievement-edit')?.addEventListener('click',()=>{
+      resetAchievementForm();
+      const msg=document.querySelector('#achievement-message');
+      if(msg)msg.textContent='';
+    });
+
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+
+      const fd=new FormData(form);
+      const btn=document.querySelector('#save-achievement');
+      const msg=document.querySelector('#achievement-message');
+
+      const memberId=String(fd.get('member_id')||'');
+      const eventName=String(fd.get('event_name')||'').trim();
+      const photo=fd.get('photo');
+      const certificate=fd.get('certificate');
+
+      if(!memberId||!eventName){
+        msg.textContent='Anggota dan nama kegiatan wajib diisi.';
+        return;
+      }
+
+      const payload={
+        member_id:memberId,
+        event_name:eventName,
+        achievement:String(fd.get('achievement')||'').trim()||null,
+        medal:String(fd.get('medal')||'').trim()||null,
+        event_date:String(fd.get('event_date')||'')||null,
+        notes:String(fd.get('notes')||'').trim()||null
+      };
+
+      if(photo?.size>10*1024*1024){
+        msg.textContent='Ukuran foto maksimal 10 MB.';
+        return;
+      }
+
+      if(certificate?.size>10*1024*1024){
+        msg.textContent='Ukuran sertifikat maksimal 10 MB.';
+        return;
+      }
+
+      if(photo?.size&&!photo.type.startsWith('image/')){
+        msg.textContent='File foto harus berupa gambar.';
+        return;
+      }
+
+      if(certificate?.size&&
+        !certificate.type.startsWith('image/')&&
+        certificate.type!=='application/pdf'){
+        msg.textContent='Sertifikat harus berupa PDF atau gambar.';
+        return;
+      }
+
+      btn.disabled=true;
+      msg.textContent='Menyimpan data prestasi...';
+
+      try{
+        async function uploadAchievementFile(file,type){
+          if(!file?.size)return null;
+
+          const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+          const path=`${profile.id}/${Date.now()}-${type}-${safeName}`;
+
+          const {error:uploadError}=await supabase
+            .storage
+            .from('achievements')
+            .upload(path,file,{cacheControl:'3600',upsert:false});
+
+          if(uploadError)throw uploadError;
+
+          const {data}=supabase
+            .storage
+            .from('achievements')
+            .getPublicUrl(path);
+
+          return data.publicUrl;
+        }
+
+        if(photo?.size){
+          payload.photo_url=await uploadAchievementFile(photo,'photo');
+        }
+
+        if(certificate?.size){
+          payload.certificate_url=await uploadAchievementFile(certificate,'certificate');
+        }
+
+        let result;
+
+        if(editingAchievementId){
+          result=await supabase
+            .from('achievements')
+            .update(payload)
+            .eq('id',editingAchievementId);
+        }else{
+          result=await supabase
+            .from('achievements')
+            .insert({...payload,created_by:profile.id});
+        }
+
+        if(result.error)throw result.error;
+
+        editingAchievementId=null;
+        await dashboardView();
+
+      }catch(err){
+        msg.textContent='Gagal menyimpan prestasi: '+err.message;
+        btn.disabled=false;
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-edit-achievement]').forEach(button=>{
+    button.addEventListener('click',async()=>{
+      try{
+        const {data,error}=await supabase
+          .from('achievements')
+          .select('*')
+          .eq('id',button.dataset.editAchievement)
+          .single();
+
+        if(error)throw error;
+
+        const editForm=document.querySelector('#achievement-form');
+
+        if(!editForm)throw new Error('Formulir edit tidak tersedia.');
+
+        editingAchievementId=data.id;
+
+        editForm.querySelector('[name="member_id"]').value=data.member_id||'';
+        editForm.querySelector('[name="event_name"]').value=data.event_name||'';
+        editForm.querySelector('[name="achievement"]').value=data.achievement||'';
+        editForm.querySelector('[name="medal"]').value=data.medal||'';
+        editForm.querySelector('[name="event_date"]').value=data.event_date||'';
+        editForm.querySelector('[name="notes"]').value=data.notes||'';
+
+        document.querySelector('#achievement-form-title').textContent='Edit Prestasi';
+        document.querySelector('#save-achievement').textContent='Simpan Perubahan';
+        document.querySelector('#cancel-achievement-edit').style.display='block';
+
+        editForm.scrollIntoView({behavior:'smooth',block:'start'});
+
+      }catch(err){
+        alert('Gagal mengambil prestasi: '+err.message);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-delete-achievement]').forEach(button=>{
+    button.addEventListener('click',async()=>{
+      if(!confirm('Yakin ingin menghapus data prestasi ini?'))return;
+
+      button.disabled=true;
+
+      try{
+        const {error}=await supabase
+          .from('achievements')
+          .delete()
+          .eq('id',button.dataset.deleteAchievement);
+
+        if(error)throw error;
+
+        await dashboardView();
+
+      }catch(err){
+        alert('Gagal menghapus prestasi: '+err.message);
+        button.disabled=false;
+      }
+    });
+  });
+}
+
   
 function bindEventForms(){
   const form=document.querySelector('#event-form');
