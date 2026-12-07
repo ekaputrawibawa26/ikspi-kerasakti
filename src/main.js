@@ -2036,7 +2036,122 @@ async function dashboardView(){
 
   bindForms();
 }
+/* =========================
+   MODUL GALERI
+========================= */
 
+async function galeriContent(){
+  const {data,error}=await supabase
+    .from('gallery')
+    .select(`
+      *,
+      locations(name)
+    `)
+    .order('created_at',{ascending:false});
+
+  if(error){
+    console.error('Galeri:',error);
+    return `
+      <section class="panel">
+        <h3>Galeri</h3>
+        <p>Gagal memuat galeri: ${esc(error.message)}</p>
+      </section>
+    `;
+  }
+
+  const canModerate=
+    profile.role==='ketua_ranting' ||
+    profile.role==='sekretaris';
+
+  const media=(data||[]).filter(item=>
+    item.approval_status==='disetujui' ||
+    canModerate
+  );
+
+  return `
+    <section class="panel">
+      <h3>Galeri IKSPI KERASAKTI</h3>
+      <p>Bagikan foto dan video kegiatan latihan perguruan.</p>
+
+      <form id="galleryForm" class="form-grid">
+        <label>Judul unggahan</label>
+        <input name="title" required
+          placeholder="Contoh: Latihan rutin">
+
+        <label>Lokasi latihan</label>
+        <select name="location_id" required>
+          <option value="">Pilih lokasi</option>
+          ${(await getEventLocations()).map(loc=>`
+            <option value="${esc(loc.id)}">
+              ${esc(loc.name)}
+            </option>
+          `).join('')}
+        </select>
+
+        <label>Kategori</label>
+        <input name="category"
+          placeholder="Contoh: Latihan, Ujian, Kegiatan">
+
+        <label>Deskripsi</label>
+        <textarea name="description"
+          placeholder="Keterangan foto atau video"></textarea>
+
+        <label>Foto atau video</label>
+        <input type="file" name="media"
+          accept="image/*,video/*" required>
+
+        <button type="submit">Unggah ke Galeri</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h3>Dokumentasi Kegiatan</h3>
+
+      ${media.length?`
+        <div class="gallery-grid">
+          ${media.map(item=>`
+            <article class="gallery-card">
+              ${item.media_type==='foto'?`
+                <img src="${esc(item.media_url)}"
+                  alt="${esc(item.title)}">
+              `:`
+                <video controls preload="metadata">
+                  <source src="${esc(item.media_url)}">
+                </video>
+              `}
+
+              <div class="gallery-info">
+                <b>${esc(item.title)}</b>
+                <p>${esc(item.locations?.name||'Lokasi tidak tersedia')}</p>
+                <p>${esc(item.description||'')}</p>
+
+                <small>Status:
+                  ${esc(item.approval_status)}
+                </small>
+
+                ${canModerate&&item.approval_status==='menunggu'?`
+                  <div class="gallery-actions">
+                    <button type="button"
+                      data-gallery-approve="${esc(item.id)}">
+                      Setujui
+                    </button>
+
+                    <button type="button"
+                      data-gallery-reject="${esc(item.id)}">
+                      Tolak
+                    </button>
+                  </div>
+                `:''}
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      `:`
+        <p>Belum ada dokumentasi yang ditampilkan.</p>
+      `}
+    </section>
+  `;
+}
 /* =========================
    FORM UTAMA
 ========================= */
