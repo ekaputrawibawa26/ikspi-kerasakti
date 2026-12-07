@@ -268,7 +268,8 @@ async function dataAnggotaContent(){
     const accountMap=Object.fromEntries(
       (accounts||[]).map(a=>[a.member_id,a])
     );
-
+console.log('DATA AKUN ANGGOTA:', accounts);
+console.log('PETA AKUN ANGGOTA:', accountMap);
     return `
       ${canAdd?`
         <section class="panel" style="padding:20px">
