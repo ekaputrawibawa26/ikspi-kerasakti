@@ -2645,7 +2645,11 @@ async function galeriContent(){
    FORM UTAMA
 ========================= */
 
+
 function bindForms(){
+
+  document.querySelectorAll('[data-member-account-action]').forEach(button=>{
+    button.addEventListener('click',async()=>{
       const action=button.dataset.memberAccountAction;
       const profileId=button.dataset.profileId;
 
@@ -2677,8 +2681,10 @@ function bindForms(){
         alert('Gagal: '+err.message);
         button.disabled=false;
       }
-    };
+    });
   });
+
+  
   const attendanceLoad=document.querySelector('#attendance-load-form');
 
   attendanceLoad?.addEventListener('submit',async e=>{
