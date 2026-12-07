@@ -29,6 +29,7 @@ let accessibleLocations=[];
 let selectedFinanceLocation=null;
 let editingEventId=null;
 let editingAnnouncementId=null;
+let editingAchievementId=null;
 
 const canManageAnnouncements=()=>[
   'ketua_ranting',
