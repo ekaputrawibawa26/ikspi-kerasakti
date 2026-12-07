@@ -934,6 +934,247 @@ async function jadwalAgendaContent(){
   }
 }
 
+async function pengumumanContent(){
+  try{
+    const canManage=canManageAnnouncements();
+    const locations=await getEventLocations();
+
+    const {data:announcements,error}=await supabase
+      .from('announcements')
+      .select('id,location_id,title,body,is_priority,published_at,created_by,locations(name),profiles(full_name)')
+      .order('published_at',{ascending:false,nullsFirst:false});
+
+    if(error)throw error;
+
+    return `
+      ${canManage?`
+        <section class="panel" style="padding:20px">
+          <h3 id="announcement-form-title">Buat Pengumuman Baru</h3>
+
+          <form id="announcement-form" style="display:flex;flex-direction:column;gap:10px">
+            <label>Judul pengumuman *</label>
+            <input name="title" required maxlength="180" placeholder="Masukkan judul pengumuman">
+
+            <label>Isi pengumuman *</label>
+            <textarea name="body" required rows="5" placeholder="Tuliskan isi pengumuman..."></textarea>
+
+            <label>Tujuan pengumuman</label>
+            <select name="location_id">
+              ${isCentral()?'<option value="">Semua lokasi</option>':''}
+              ${locations.map(x=>`
+                <option value="${esc(x.id)}">${esc(x.name)}</option>
+              `).join('')}
+            </select>
+
+            <label style="display:flex;align-items:center;gap:8px">
+              <input type="checkbox" name="is_priority" style="width:auto">
+              Tandai sebagai pengumuman penting
+            </label>
+
+            <button id="save-announcement" type="submit">Terbitkan Pengumuman</button>
+
+            <button id="cancel-announcement-edit" type="button"
+              style="display:none;background:#64748b">Batal Edit</button>
+
+            <p id="announcement-message" aria-live="polite"></p>
+          </form>
+
+          ${!isCentral()&&!locations.length?'<p class="error">Akun Anda belum memiliki lokasi penugasan.</p>':''}
+        </section>
+      `:''}
+
+      <section class="panel" style="padding:20px">
+        <h3>Daftar Pengumuman</h3>
+        <p class="muted">Informasi resmi IKSPI KERASAKTI.</p>
+
+        ${(announcements||[]).length?`
+          <div style="display:flex;flex-direction:column;gap:12px">
+            ${(announcements||[]).map(a=>`
+              <article style="padding:15px;border:1px solid #dbe2ea;border-radius:12px">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                  ${a.is_priority
+                    ?'<span class="pill" style="background:#fee2e2;color:#991b1b">PENTING</span>'
+                    :'<span class="pill">Pengumuman</span>'}
+
+                  <small class="muted">
+                    ${esc(a.locations?.name||(a.location_id?'Lokasi latihan':'Semua lokasi'))}
+                  </small>
+                </div>
+
+                <h3 style="margin:10px 0 6px">${esc(a.title)}</h3>
+
+                <p style="white-space:pre-wrap;margin:8px 0">${esc(a.body)}</p>
+
+                <small class="muted">
+                  ${a.published_at?esc(new Date(a.published_at).toLocaleString('id-ID')):'Belum diterbitkan'}
+                  ${a.profiles?.full_name?' · Oleh '+esc(a.profiles.full_name):''}
+                </small>
+
+                ${canManage?`
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                    <button type="button" data-edit-announcement="${esc(a.id)}" style="background:#2563eb">Edit</button>
+                    <button type="button" data-delete-announcement="${esc(a.id)}" style="background:#dc2626">Hapus</button>
+                  </div>
+                `:''}
+              </article>
+            `).join('')}
+          </div>
+        `:'<p>Belum ada pengumuman.</p>'}
+      </section>
+    `;
+  }catch(e){
+    return `
+      <section class="panel">
+        <h3>Pengumuman</h3>
+        <p class="error">Gagal memuat pengumuman: ${esc(e.message)}</p>
+      </section>
+    `;
+  }
+}
+
+function resetAnnouncementForm(){
+  editingAnnouncementId=null;
+
+  const form=document.querySelector('#announcement-form');
+  if(!form)return;
+
+  form.reset();
+
+  const title=document.querySelector('#announcement-form-title');
+  const button=document.querySelector('#save-announcement');
+  const cancel=document.querySelector('#cancel-announcement-edit');
+
+  if(title)title.textContent='Buat Pengumuman Baru';
+  if(button)button.textContent='Terbitkan Pengumuman';
+  if(cancel)cancel.style.display='none';
+}
+
+function bindAnnouncementForms(){
+  const form=document.querySelector('#announcement-form');
+
+  if(form){
+    document.querySelector('#cancel-announcement-edit')?.addEventListener('click',()=>{
+      resetAnnouncementForm();
+      const msg=document.querySelector('#announcement-message');
+      if(msg)msg.textContent='';
+    });
+
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+
+      const fd=new FormData(form);
+      const btn=document.querySelector('#save-announcement');
+      const msg=document.querySelector('#announcement-message');
+
+      const title=String(fd.get('title')||'').trim();
+      const body=String(fd.get('body')||'').trim();
+      const locationId=String(fd.get('location_id')||'').trim();
+
+      if(!title||!body){
+        msg.textContent='Judul dan isi pengumuman wajib diisi.';
+        return;
+      }
+
+      if(!isCentral()&&!locationId){
+        msg.textContent='Pilih lokasi pengumuman terlebih dahulu.';
+        return;
+      }
+
+      const payload={
+        title,
+        body,
+        location_id:locationId||null,
+        is_priority:fd.get('is_priority')==='on',
+        published_at:new Date().toISOString()
+      };
+
+      btn.disabled=true;
+      msg.textContent='Menyimpan pengumuman...';
+
+      try{
+        let result;
+
+        if(editingAnnouncementId){
+          result=await supabase
+            .from('announcements')
+            .update(payload)
+            .eq('id',editingAnnouncementId);
+        }else{
+          result=await supabase
+            .from('announcements')
+            .insert({...payload,created_by:profile.id});
+        }
+
+        if(result.error)throw result.error;
+
+        editingAnnouncementId=null;
+        await dashboardView();
+
+      }catch(err){
+        msg.textContent='Gagal menyimpan pengumuman: '+err.message;
+        btn.disabled=false;
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-edit-announcement]').forEach(button=>{
+    button.addEventListener('click',async()=>{
+      try{
+        const {data,error}=await supabase
+          .from('announcements')
+          .select('id,location_id,title,body,is_priority')
+          .eq('id',button.dataset.editAnnouncement)
+          .single();
+
+        if(error)throw error;
+
+        const editForm=document.querySelector('#announcement-form');
+
+        if(!editForm)throw new Error('Formulir edit tidak tersedia.');
+
+        editingAnnouncementId=data.id;
+
+        editForm.querySelector('[name="title"]').value=data.title||'';
+        editForm.querySelector('[name="body"]').value=data.body||'';
+        editForm.querySelector('[name="location_id"]').value=data.location_id||'';
+        editForm.querySelector('[name="is_priority"]').checked=!!data.is_priority;
+
+        document.querySelector('#announcement-form-title').textContent='Edit Pengumuman';
+        document.querySelector('#save-announcement').textContent='Simpan Perubahan';
+        document.querySelector('#cancel-announcement-edit').style.display='block';
+
+        editForm.scrollIntoView({behavior:'smooth',block:'start'});
+
+      }catch(err){
+        alert('Gagal mengambil pengumuman: '+err.message);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-delete-announcement]').forEach(button=>{
+    button.addEventListener('click',async()=>{
+      if(!confirm('Yakin ingin menghapus pengumuman ini?'))return;
+
+      button.disabled=true;
+
+      try{
+        const {error}=await supabase
+          .from('announcements')
+          .delete()
+          .eq('id',button.dataset.deleteAnnouncement);
+
+        if(error)throw error;
+
+        await dashboardView();
+
+      }catch(err){
+        alert('Gagal menghapus pengumuman: '+err.message);
+        button.disabled=false;
+      }
+    });
+  });
+              }
+  
 function bindEventForms(){
   const form=document.querySelector('#event-form');
 
