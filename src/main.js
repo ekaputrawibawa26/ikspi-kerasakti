@@ -398,14 +398,14 @@ async function dataAnggotaContent(){
                                 <button type="button"
                                   data-member-account-action="deactivate"
                                   data-profile-id="${esc(a.id)}"
-                                  style="background:#d97706">
+                                  style="background:#d97706;color:white;display:inline-block;position:relative;z-index:10;cursor:pointer;pointer-events:auto"
                                   Nonaktifkan
                                 </button>
                               `:`
                                 <button type="button"
                                   data-member-account-action="activate"
                                   data-profile-id="${esc(a.id)}"
-                                  style="background:#15803d">
+                                  style="background:#15803d;color:white;display:inline-block;position:relative;z-index:10;cursor:pointer;pointer-events:auto"
                                   Aktifkan Kembali
                                 </button>
                               `}
@@ -413,7 +413,7 @@ async function dataAnggotaContent(){
                               <button type="button"
                                 data-member-account-action="delete"
                                 data-profile-id="${esc(a.id)}"
-                                style="background:#dc2626">
+                                style="background:#dc2626;color:white;display:inline-block;position:relative;z-index:10;cursor:pointer;pointer-events:auto"
                                 Hapus Permanen
                               </button>
                             </div>
