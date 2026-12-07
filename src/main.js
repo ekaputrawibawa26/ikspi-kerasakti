@@ -3188,6 +3188,146 @@ async function profilSayaContent(){
   `;
 }
 
+async function absensiSayaContent(){
+  if(profile.role!=='anggota'||!profile.member_id){
+    return `
+      <section class="panel">
+        <h3>Absensi Saya</h3>
+        <p>Akun belum terhubung dengan data anggota.</p>
+        <p>Silakan hubungi pengurus.</p>
+      </section>
+    `;
+  }
+
+  try{
+    const {data,error}=await supabase
+      .from('attendance')
+      .select(`
+        id,
+        status,
+        notes,
+        created_at,
+        meetings!inner(
+          title,
+          meeting_date
+        )
+      `)
+      .eq('member_id',profile.member_id)
+      .order('created_at',{ascending:false});
+
+    if(error)throw error;
+
+    const rows=data||[];
+
+    const jumlah={
+      hadir:0,
+      izin:0,
+      sakit:0,
+      alfa:0
+    };
+
+    rows.forEach(x=>{
+      const s=String(x.status||'').toLowerCase();
+      if(Object.hasOwn(jumlah,s)){
+        jumlah[s]++;
+      }
+    });
+
+    const labels={
+      hadir:'Hadir',
+      izin:'Izin',
+      sakit:'Sakit',
+      alfa:'Alfa'
+    };
+
+    const tanggal=value=>{
+      if(!value)return '—';
+
+      return new Date(value+'T00:00:00')
+        .toLocaleDateString('id-ID',{
+          day:'numeric',
+          month:'long',
+          year:'numeric'
+        });
+    };
+
+    return `
+      <section class="stats">
+        <article class="stat">
+          <span>Total Pertemuan</span>
+          <strong>${rows.length}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Hadir</span>
+          <strong>${jumlah.hadir}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Izin</span>
+          <strong>${jumlah.izin}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Sakit</span>
+          <strong>${jumlah.sakit}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Alfa</span>
+          <strong>${jumlah.alfa}</strong>
+        </article>
+      </section>
+
+      <section class="panel">
+        <h3>Riwayat Absensi Saya</h3>
+
+        ${!rows.length?`
+          <p>Belum ada riwayat absensi.</p>
+        `:`
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Kegiatan</th>
+                  <th>Status</th>
+                  <th>Catatan</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(x=>{
+                  const s=String(x.status||'').toLowerCase();
+
+                  return `
+                    <tr>
+                      <td>${esc(tanggal(x.meetings?.meeting_date))}</td>
+                      <td>${esc(x.meetings?.title||'—')}</td>
+                      <td>${esc(labels[s]||x.status||'—')}</td>
+                      <td>${esc(x.notes||'—')}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
+    `;
+
+  }catch(err){
+    console.error('Absensi Saya:',err);
+
+    return `
+      <section class="panel">
+        <h3>Absensi Saya</h3>
+        <p class="error">Gagal memuat absensi: ${esc(err.message)}</p>
+      </section>
+    `;
+  }
+}
+
+
 /* =========================
    INISIALISASI APLIKASI
 ========================= */
