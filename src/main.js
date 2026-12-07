@@ -2404,6 +2404,9 @@ async function dashboardView(){
   }else if(activeMenu==='Absensi'){
     content=await absensiContent();
 
+  }else if(activeMenu==='Absensi Saya'){
+    content=await absensiSayaContent();
+
   }else if(activeMenu==='Kas & Keuangan'){
     content=await kasKeuanganContent();
 
