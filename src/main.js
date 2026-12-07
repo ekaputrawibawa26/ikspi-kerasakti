@@ -2614,6 +2614,7 @@ function bindForms(){
   bindFinanceForms();
   bindEventForms();
   bindAnnouncementForms();
+  bindAchievementForms();
 }
 
 /* =========================
