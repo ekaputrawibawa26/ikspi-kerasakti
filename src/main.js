@@ -476,6 +476,7 @@ async function manajemenAkunContent(){
    LOKASI LATIHAN
 ========================= */
 
+
 async function lokasiLatihanContent(){
   if(!isCentral()){
     return '<section class="panel"><p>Anda tidak memiliki izin mengelola lokasi.</p></section>';
@@ -501,18 +502,37 @@ async function lokasiLatihanContent(){
       </form>
     </section>
 
-    <section class="panel">
+    <section class="panel" style="padding:20px">
       <h3>Daftar Lokasi</h3>
       <div style="overflow:auto">
         <table>
           <thead>
-            <tr><th>Nama Lokasi</th><th>Status</th></tr>
+            <tr>
+              <th>Nama Lokasi</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
           </thead>
           <tbody>
             ${(data||[]).map(x=>`
               <tr>
                 <td>${esc(x.name)}</td>
-                <td>${x.is_active?'Aktif':'Nonaktif'}</td>
+                <td>
+                  <span class="pill"
+                    style="${x.is_active
+                      ?'background:#dcfce7;color:#166534'
+                      :'background:#fee2e2;color:#991b1b'}">
+                    ${x.is_active?'Aktif':'Nonaktif'}
+                  </span>
+                </td>
+                <td>
+                  <button type="button"
+                    data-toggle-location="${esc(x.id)}"
+                    data-active="${x.is_active?'true':'false'}"
+                    style="background:${x.is_active?'#dc2626':'#16a34a'}">
+                    ${x.is_active?'Nonaktifkan':'Aktifkan'}
+                  </button>
+                </td>
               </tr>
             `).join('')}
           </tbody>
@@ -521,6 +541,7 @@ async function lokasiLatihanContent(){
     </section>
   `;
 }
+
 
 /* =========================
    ABSENSI
