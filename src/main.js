@@ -1032,6 +1032,208 @@ async function pengumumanContent(){
   }
 }
 
+async function prestasiContent(){
+  try{
+    const canManage=['ketua_ranting','sekretaris','pelatih'].includes(profile?.role);
+    const isMine=activeMenu==='Prestasi Saya';
+
+    let memberQuery=supabase
+      .from('members')
+      .select('id,member_no,full_name')
+      .order('full_name');
+
+    if(!canManage){
+      if(!profile?.member_id){
+        throw new Error('Akun anggota belum terhubung dengan data anggota.');
+      }
+      memberQuery=memberQuery.eq('id',profile.member_id);
+    }
+
+    const {data:members,error:memberError}=await memberQuery;
+    if(memberError)throw memberError;
+
+    const memberIds=(members||[]).map(m=>m.id);
+
+    let achievementQuery=supabase
+      .from('achievements')
+      .select('*')
+      .order('event_date',{ascending:false,nullsFirst:false});
+
+    if(isMine || !canManage){
+      achievementQuery=achievementQuery.eq('member_id',profile.member_id);
+    }
+
+    const {data:achievements,error}=await achievementQuery;
+    if(error)throw error;
+
+    const memberMap={};
+    (members||[]).forEach(m=>{
+      memberMap[m.id]=m;
+    });
+
+    const achievementMembers=[...new Set(
+      (achievements||[]).map(a=>a.member_id)
+    )];
+
+    if(achievementMembers.length){
+      const {data:otherMembers,error:otherError}=await supabase
+        .from('members')
+        .select('id,member_no,full_name')
+        .in('id',achievementMembers);
+
+      if(otherError)throw otherError;
+
+      (otherMembers||[]).forEach(m=>{
+        memberMap[m.id]=m;
+      });
+    }
+
+    return `
+      ${canManage?`
+        <section class="panel" style="padding:20px">
+          <h3 id="achievement-form-title">Tambah Prestasi</h3>
+
+          <form id="achievement-form"
+            style="display:flex;flex-direction:column;gap:10px">
+
+            <label>Nama Anggota *</label>
+            <select name="member_id" required>
+              <option value="">Pilih anggota</option>
+              ${(members||[]).map(m=>`
+                <option value="${esc(m.id)}">
+                  ${esc(m.full_name)} (${esc(m.member_no||'-')})
+                </option>
+              `).join('')}
+            </select>
+
+            <label>Nama Kejuaraan / Kegiatan *</label>
+            <input name="event_name" required maxlength="180"
+              placeholder="Contoh: Kejuaraan Pencak Silat">
+
+            <label>Prestasi yang Diraih</label>
+            <input name="achievement"
+              placeholder="Contoh: Juara 1 Kelas A">
+
+            <label>Medali</label>
+            <select name="medal">
+              <option value="">Tidak ada</option>
+              <option value="emas">Emas</option>
+              <option value="perak">Perak</option>
+              <option value="perunggu">Perunggu</option>
+            </select>
+
+            <label>Tanggal Kegiatan</label>
+            <input type="date" name="event_date">
+
+            <label>Foto Prestasi</label>
+            <input type="file" name="photo"
+              accept="image/*">
+
+            <label>Sertifikat (PDF atau gambar)</label>
+            <input type="file" name="certificate"
+              accept="application/pdf,image/*">
+
+            <label>Keterangan</label>
+            <textarea name="notes" rows="3"
+              placeholder="Keterangan tambahan..."></textarea>
+
+            <button id="save-achievement" type="submit">
+              Simpan Prestasi
+            </button>
+
+            <button id="cancel-achievement-edit" type="button"
+              style="display:none;background:#64748b">
+              Batal Edit
+            </button>
+
+            <p id="achievement-message" aria-live="polite"></p>
+          </form>
+
+          ${!members?.length?
+            '<p class="error">Belum ada anggota yang dapat dipilih.</p>':''}
+        </section>
+      `:''}
+
+      <section class="panel" style="padding:20px">
+        <h3>${isMine?'Prestasi Saya':'Daftar Prestasi Anggota'}</h3>
+        <p class="muted">Catatan prestasi IKSPI KERASAKTI.</p>
+
+        ${(achievements||[]).length?`
+          <div style="display:flex;flex-direction:column;gap:12px">
+            ${(achievements||[]).map(a=>{
+              const m=memberMap[a.member_id]||{};
+              return `
+                <article style="padding:15px;border:1px solid #dbe2ea;border-radius:12px">
+                  <h3 style="margin:0 0 6px">${esc(a.event_name)}</h3>
+
+                  <p style="margin:5px 0">
+                    <strong>Anggota:</strong>
+                    ${esc(m.full_name||'Anggota')}
+                    ${m.member_no?'('+esc(m.member_no)+')':''}
+                  </p>
+
+                  ${a.achievement?`
+                    <p style="margin:5px 0">
+                      <strong>Prestasi:</strong> ${esc(a.achievement)}
+                    </p>
+                  `:''}
+
+                  ${a.medal?`
+                    <p style="margin:5px 0">
+                      <strong>Medali:</strong> ${esc(a.medal)}
+                    </p>
+                  `:''}
+
+                  ${a.event_date?`
+                    <p style="margin:5px 0">
+                      <strong>Tanggal:</strong>
+                      ${esc(new Date(a.event_date+'T00:00:00').toLocaleDateString('id-ID'))}
+                    </p>
+                  `:''}
+
+                  ${a.notes?`
+                    <p style="white-space:pre-wrap;margin:8px 0">
+                      ${esc(a.notes)}
+                    </p>
+                  `:''}
+
+                  ${a.photo_url?`
+                    <p><a href="${esc(a.photo_url)}" target="_blank" rel="noopener">Lihat Foto Prestasi</a></p>
+                  `:''}
+
+                  ${a.certificate_url?`
+                    <p><a href="${esc(a.certificate_url)}" target="_blank" rel="noopener">Lihat Sertifikat</a></p>
+                  `:''}
+
+                  ${canManage?`
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                      <button type="button"
+                        data-edit-achievement="${esc(a.id)}"
+                        style="background:#2563eb">Edit</button>
+
+                      <button type="button"
+                        data-delete-achievement="${esc(a.id)}"
+                        style="background:#dc2626">Hapus</button>
+                    </div>
+                  `:''}
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `:'<p>Belum ada data prestasi.</p>'}
+      </section>
+    `;
+  }catch(e){
+    return `
+      <section class="panel">
+        <h3>Prestasi</h3>
+        <p class="error">Gagal memuat prestasi: ${esc(e.message)}</p>
+      </section>
+    `;
+  }
+}
+
+
 function resetAnnouncementForm(){
   editingAnnouncementId=null;
 
