@@ -2414,7 +2414,8 @@ async function dashboardView(){
     content=await kasSayaContent();
   
   }else if(activeMenu==='Profil Saya'){
-  content=await profilSayaContent();
+   content=await profilSayaContent();
+   console.log('MENU PROFIL SAYA TERPANGGIL');
 
   }else if(activeMenu==='Jadwal & Agenda'){
     content=await jadwalAgendaContent();
