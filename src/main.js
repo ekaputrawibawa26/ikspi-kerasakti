@@ -2917,6 +2917,58 @@ function bindForms(){
   bindEventForms();
   bindAnnouncementForms();
   bindAchievementForms();
+  
+  document.querySelectorAll('[data-member-account-action]').forEach(button=>{
+    button.addEventListener('click',async()=>{
+      const action=button.dataset.memberAccountAction;
+      const profileId=button.dataset.profileId;
+
+      const prompts={
+        deactivate:'Nonaktifkan akun anggota ini? Anggota tidak bisa login, tetapi riwayat tetap tersimpan.',
+        activate:'Aktifkan kembali akun anggota ini?',
+        delete:'Hapus permanen akun login anggota ini? Akun tidak bisa digunakan kembali. Riwayat organisasi tetap disimpan.'
+      };
+
+      if(!prompts[action]||!profileId)return;
+      if(!confirm(prompts[action]))return;
+
+      button.disabled=true;
+      const originalText=button.textContent;
+      button.textContent='Memproses...';
+
+      try{
+        const {data,error}=await supabase.functions.invoke(
+          'manage-member-account',
+          {body:{profile_id:profileId,action}}
+        );
+
+        if(error){
+          let message=error.message||'Gagal mengelola akun anggota.';
+
+          if(error.context instanceof Response){
+            const detail=await error.context.clone().json().catch(()=>null);
+            if(detail?.error)message=detail.error;
+          }
+
+          throw new Error(message);
+        }
+
+        if(data?.error)throw new Error(data.error);
+        if(data?.success!==true){
+          throw new Error('Server tidak mengonfirmasi perubahan akun.');
+        }
+
+        alert(data.message||'Perubahan akun anggota berhasil.');
+        await dashboardView();
+
+      }catch(err){
+        alert('Gagal: '+err.message);
+        button.disabled=false;
+        button.textContent=originalText;
+      }
+    });
+  });
+                            
 }
 
 /* =========================
