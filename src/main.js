@@ -548,42 +548,7 @@ console.log('PETA AKUN ANGGOTA:', accountMap);
                   <th>Nama</th>
                   <th>Lokasi</th>
                   <th>WhatsApp</th>
-                  <th>Alamat</th>
-                  <th>Sabuk</th>
-                  <th>Status Anggota</th>
-                  <th>Status Akun</th>
-                  ${canAdd||canEditMembers()?'<th>Tindakan</th>':''}
-                </tr>
-              </thead>
-              <tbody>
-                ${members.map(m=>{
-                  const a=accountMap[m.id];
 
-                  let accountStatus='Belum memiliki akun';
-
-                  if(a?.is_deleted){
-                    accountStatus='Dihapus permanen';
-                  }else if(a?.is_active){
-                    accountStatus='Aktif';
-                  }else if(a){
-                    accountStatus='Nonaktif';
-                  }
-
-                  return `
-                    <tr>
-                      <td>${esc(m.member_no||'-')}</td>
-                      <td>${esc(m.full_name)}</td>
-                      <td>${esc(locNames[m.location_id]||'-')}</td>
-                      <td>${esc(m.whatsapp||'-')}</td>
-                      <td>${esc(m.address||'-')}</td>
-                      <td>${esc(m.belt_level||'-')}</td>
-                      <td>${esc(m.status||'-')}</td>
-                      <td>${esc(accountStatus)}</td>
-
-     ${canAdd||canEditMembers()?`
-  <td>
-    ${canEditMembers()?`
-      <button type="button"
 
 function editMemberForm(m,locations){
   return `
