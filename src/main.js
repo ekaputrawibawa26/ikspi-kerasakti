@@ -252,7 +252,60 @@ async function countRows(table,filter=q=>q){
 /* =========================
    DATA ANGGOTA
 ========================= */
+function editMemberForm(m,locations){
+  return `
+    <section class="panel" id="edit-member-panel" style="padding:20px">
+      <h3>✏️ Edit Data Anggota</h3>
 
+      <form id="edit-member-form" style="display:flex;flex-direction:column;gap:9px">
+
+        <input type="hidden" name="id" value="${esc(m.id)}">
+
+        <label>Nomor Anggota</label>
+        <input value="${esc(m.member_no||'-')}" disabled>
+
+        <label>Nama Lengkap *</label>
+        <input name="full_name" value="${esc(m.full_name||'')}" required>
+
+        <label>Lokasi Latihan *</label>
+        <select name="location_id" required>
+          ${locations.map(x=>`
+            <option value="${esc(x.id)}" ${x.id===m.location_id?'selected':''}>
+              ${esc(x.name)}
+            </option>
+          `).join('')}
+        </select>
+
+        <label>Alamat</label>
+        <textarea name="address" rows="2">${esc(m.address||'')}</textarea>
+
+        <label>Nomor WhatsApp</label>
+        <input name="whatsapp" value="${esc(m.whatsapp||'')}">
+
+        <label>Tanggal Bergabung</label>
+        <input type="date" name="join_date" value="${esc(m.join_date||'')}">
+
+        <label>Tingkat Sabuk</label>
+        <input name="belt_level" value="${esc(m.belt_level||'')}">
+
+        <label>Status Anggota</label>
+        <select name="status">
+          <option value="aktif" ${m.status==='aktif'?'selected':''}>Aktif</option>
+          <option value="nonaktif" ${m.status==='nonaktif'?'selected':''}>Nonaktif</option>
+        </select>
+
+        <div style="display:flex;gap:8px">
+          <button type="submit" id="save-edit-member">Simpan Perubahan</button>
+          <button type="button" id="cancel-edit-member" style="background:#64748b">
+            Batal
+          </button>
+        </div>
+
+        <p id="edit-member-message" aria-live="polite"></p>
+      </form>
+    </section>
+  `;
+}
 async function dataAnggotaContent(){
   try{
     const {locations,members}=await getMemberData();
