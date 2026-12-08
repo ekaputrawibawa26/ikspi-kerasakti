@@ -126,6 +126,29 @@ export async function createManagementAccount({
 }
 
 
+// MENGELOLA AKUN PENGURUS
+export async function manageManagementAccount(profile_id, action) {
+  if (!supabase) {
+    throw new Error('Supabase belum dikonfigurasi');
+  }
+
+  if (!profile_id) {
+    throw new Error('ID akun pengurus tidak ditemukan');
+  }
+
+  if (!['activate', 'deactivate', 'delete'].includes(action)) {
+    throw new Error('Tindakan tidak valid');
+  }
+
+  return await invokeEdgeFunction(
+    'manage-management-account',
+    {
+      profile_id,
+      action
+    }
+  );
+}
+
 // MENGAMBIL LOGO APLIKASI
 export const getAppLogo = async () => {
   if (!supabase) {
