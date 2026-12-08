@@ -3249,14 +3249,27 @@ management?.addEventListener('submit', async e => {
           {body:{profile_id:profileId,action}}
         );
 
-        if(error){
-          let message=error.message||'Gagal mengelola akun.';
-          if(error.context?.json){
-            const detail=await error.context.json().catch(()=>null);
-            if(detail?.error)message=detail.error;
-          }
-          throw new Error(message);
-        }
+        
+if (error) {
+  let message = error.message || 'Gagal mengelola akun.';
+
+  if (error.context instanceof Response) {
+    const status = error.context.status;
+    const raw = await error.context.clone().text();
+
+    try {
+      const detail = JSON.parse(raw);
+      message = detail.message || detail.error || raw;
+    } catch {
+      if (raw) message = raw;
+    }
+
+    message += ' (HTTP ' + status + ')';
+  }
+
+  throw new Error(message);
+}
+
 
         if(data?.error)throw new Error(data.error);
         if(data?.success!==true)throw new Error('Server tidak mengonfirmasi perubahan akun.');
