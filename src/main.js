@@ -255,7 +255,7 @@ async function countRows(table,filter=q=>q){
 
 async function dataAnggotaContent(){
   try{
-    const {locations,members}=await getMemb
+    const {locations,members}=await getMemberData();
 function editMemberForm(m,locations){
   return `
     <section class="panel" id="edit-member-panel" style="padding:20px">
