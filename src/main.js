@@ -2925,74 +2925,80 @@ if(memberPhotoInput&&memberPhotoPreview){
       u.dataset.edited='true';
     });
 
-    memberForm.addEventListener('submit',async e=>{
-      e.preventDefault();
+    
+memberForm.addEventListener('submit',async e=>{
+  e.preventDefault();
 
-      const fd=new FormData(memberForm);
-      const b=document.querySelector('#save-member');
-      const m=document.querySelector('#member-message');
+  const fd=new FormData(memberForm);
+  const b=document.querySelector('#save-member');
+  const m=document.querySelector('#member-message');
 
-      
-const data={
-  full_name:String(fd.get('full_name')||'').trim(),
-  username:String(fd.get('username')||'').trim().toLowerCase(),
-  password:String(fd.get('password')||''),
-  location_id:String(fd.get('location_id')||''),
-  address:String(fd.get('address')||'').trim(),
-  whatsapp:String(fd.get('whatsapp')||'').trim(),
-  join_date:String(fd.get('join_date')||''),
-  belt_level:String(fd.get('belt_level')||'').trim()
-};
+  const data={
+    full_name:String(fd.get('full_name')||'').trim(),
+    username:String(fd.get('username')||'').trim().toLowerCase(),
+    password:String(fd.get('password')||''),
+    location_id:String(fd.get('location_id')||''),
+    address:String(fd.get('address')||'').trim(),
+    whatsapp:String(fd.get('whatsapp')||'').trim(),
+    join_date:String(fd.get('join_date')||''),
+    belt_level:String(fd.get('belt_level')||'').trim()
+  };
 
-const photoFile=fd.get('member_photo');
-
-if(photoFile instanceof File && photoFile.size>0){
-  if(photoFile.size>2*1024*1024){
-    m.textContent='Ukuran foto maksimal 2 MB.';
+  if(data.password.length<8){
+    m.textContent='Password minimal 8 karakter.';
     return;
   }
 
-  if(!['image/jpeg','image/png','image/webp'].includes(photoFile.type)){
-    m.textContent='Format foto harus JPG, PNG, atau WEBP.';
-    return;
+  b.disabled=true;
+  m.textContent='Menyiapkan pendaftaran...';
+
+  try{
+    const photoFile=fd.get('member_photo');
+
+    if(photoFile instanceof File && photoFile.size>0){
+      if(photoFile.size>2*1024*1024){
+        throw new Error('Ukuran foto maksimal 2 MB.');
+      }
+
+      if(!['image/jpeg','image/png','image/webp'].includes(photoFile.type)){
+        throw new Error('Format foto harus JPG, PNG, atau WEBP.');
+      }
+
+      data.photo_base64=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+
+        reader.onload=()=>{
+          resolve(String(reader.result).split(',')[1]);
+        };
+
+        reader.onerror=()=>{
+          reject(new Error('Gagal membaca foto.'));
+        };
+
+        reader.readAsDataURL(photoFile);
+      });
+
+      data.photo_mime=photoFile.type;
+    }
+
+    m.textContent='Mengunggah foto dan membuat akun anggota...';
+
+    const r=await createMemberAccount(data);
+
+    if(!r?.success){
+      throw new Error(r?.error||'Pendaftaran anggota gagal.');
+    }
+
+    m.textContent=`Berhasil. No anggota: ${r.member_no}; username: ${r.username}.`;
+
+    await dashboardView();
+
+  }catch(err){
+    m.textContent='Gagal: '+err.message;
+    b.disabled=false;
   }
+});
 
-  data.photo_base64=await new Promise((resolve,reject)=>{
-    const reader=new FileReader();
-
-    reader.onload=()=>{
-      resolve(String(reader.result).split(',')[1]);
-    };
-
-    reader.onerror=()=>reject(new Error('Gagal membaca foto.'));
-
-    reader.readAsDataURL(photoFile);
-  });
-
-  data.photo_mime=photoFile.type;
-}
-
-
-      if(data.password.length<8){
-        m.textContent='Password minimal 8 karakter.';
-        return;
-      }
-
-      b.disabled=true;
-      m.textContent='Membuat anggota dan akun...';
-
-      try{
-        const r=await createMemberAccount(data);
-
-        m.textContent=`Berhasil. No anggota: ${r.member_no}; username: ${r.username}.`;
-
-        await dashboardView();
-
-      }catch(err){
-        m.textContent='Gagal: '+err.message;
-        b.disabled=false;
-      }
-    });
   }
 
   const management=document.querySelector('#management-form');
