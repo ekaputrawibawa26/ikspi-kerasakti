@@ -2877,6 +2877,39 @@ document.querySelector('#cancel-edit-member')?.addEventListener('click',()=>{
   });
 
   const memberForm=document.querySelector('#member-form');
+  
+const memberPhotoInput=document.querySelector('#member-photo');
+const memberPhotoPreview=document.querySelector('#member-photo-preview');
+
+if(memberPhotoInput&&memberPhotoPreview){
+  memberPhotoInput.addEventListener('change',()=>{
+    const file=memberPhotoInput.files[0];
+
+    if(!file){
+      memberPhotoPreview.style.display='none';
+      memberPhotoPreview.removeAttribute('src');
+      return;
+    }
+
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      alert('Format foto harus JPG, PNG, atau WEBP.');
+      memberPhotoInput.value='';
+      memberPhotoPreview.style.display='none';
+      return;
+    }
+
+    if(file.size>2*1024*1024){
+      alert('Ukuran foto maksimal 2 MB.');
+      memberPhotoInput.value='';
+      memberPhotoPreview.style.display='none';
+      return;
+    }
+
+    memberPhotoPreview.src=URL.createObjectURL(file);
+    memberPhotoPreview.style.display='block';
+  });
+}
+  
 
   if(memberForm){
     const n=document.querySelector('#member-full-name');
