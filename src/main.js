@@ -3430,16 +3430,66 @@ function bindFinanceForms(){
 }
 
 async function profilSayaContent(){
+
+  // PROFIL PENGURUS
   if(!profile?.member_id){
+
+    const {data,error}=await supabase
+      .from('profiles')
+      .select('full_name,role,photo_url,location_id')
+      .eq('id',profile.id)
+      .maybeSingle();
+
+    if(error){
+      console.error('Gagal membaca profil pengurus:',error);
+      return `
+        <section class="panel">
+          <h3>Profil Saya</h3>
+          <p>Gagal membaca data profil.</p>
+          <p class="muted">${esc(error.message)}</p>
+        </section>
+      `;
+    }
+
+    if(!data){
+      return `
+        <section class="panel">
+          <h3>Profil Saya</h3>
+          <p>Data profil tidak ditemukan.</p>
+        </section>
+      `;
+    }
+
+    const nama=data.full_name||'Pengurus';
+
+    const foto=data.photo_url
+      ? `<img src="${esc(data.photo_url)}" alt="Foto profil"
+          style="width:110px;height:110px;object-fit:cover;border-radius:50%;">`
+      : `<div class="avatar" style="width:110px;height:110px;font-size:36px;">
+          ${esc(nama.slice(0,1).toUpperCase())}
+        </div>`;
+
     return `
       <section class="panel">
         <h3>Profil Saya</h3>
-        <p>Akun ini belum terhubung dengan data anggota.</p>
-        <p class="muted">Silakan hubungi pengurus untuk menghubungkan akun dengan data anggota.</p>
+
+        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:20px 0;">
+          ${foto}
+          <div>
+            <h2 style="margin:0 0 8px;">${esc(nama)}</h2>
+            <span class="pill">${esc(data.role||'Pengurus')}</span>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;">
+          <p><b>Nama lengkap</b><br>${esc(nama)}</p>
+          <p><b>Jabatan</b><br>${esc(data.role||'—')}</p>
+        </div>
       </section>
     `;
   }
 
+  // PROFIL ANGGOTA
   const {data,error}=await supabase
     .from('members')
     .select(`
@@ -3528,6 +3578,8 @@ async function profilSayaContent(){
     </section>
   `;
 }
+
+
 
 async function absensiSayaContent(){
   if(profile.role!=='anggota'||!profile.member_id){
