@@ -3194,16 +3194,18 @@ management?.addEventListener('submit', async e => {
 
       data.photo_mime = photoFile.type;
 
-      const buffer = await photoFile.arrayBuffer();
-      const bytes = new Uint8Array(buffer);
+      const dataUrl = await new Promise((resolve, reject) => {
+  const reader = new FileReader();
 
-      let binary = '';
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = () => reject(
+    new Error('Gagal membaca file foto. Silakan pilih foto lain.')
+  );
 
-      bytes.forEach(byte => {
-        binary += String.fromCharCode(byte);
-      });
+  reader.readAsDataURL(photoFile);
+});
 
-      data.photo_base64 = btoa(binary);
+data.photo_base64 = String(dataUrl).split(',')[1];
     }
 
     m.textContent = 'Membuat akun pengurus...';
