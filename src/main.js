@@ -2800,12 +2800,12 @@ function bindForms(){
     });
   });
 
-  document.querySelectorAll('[data-edit-member]').forEach(button=>{
+
+document.querySelectorAll('[data-edit-member]').forEach(button=>{
   button.addEventListener('click',async()=>{
     if(!canEditMembers())return;
 
     const memberId=button.dataset.editMember;
-
     button.disabled=true;
 
     try{
@@ -2817,13 +2817,134 @@ function bindForms(){
       document.querySelector('#edit-member-panel')?.remove();
 
       const list=document.querySelector('#member-list-panel');
-
       if(!list)throw new Error('Panel daftar anggota tidak ditemukan.');
 
       list.insertAdjacentHTML(
         'beforebegin',
         editMemberForm(member,locations)
       );
+
+      const editForm=document.querySelector('#edit-member-form');
+      const photoInput=document.querySelector('#edit-member-photo');
+      const photoPreview=document.querySelector('#edit-member-photo-preview');
+      const photoPlaceholder=document.querySelector('#edit-member-photo-placeholder');
+
+      photoInput?.addEventListener('change',()=>{
+        const file=photoInput.files?.[0];
+
+        if(!file)return;
+
+        if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+          alert('Format foto harus JPG, PNG, atau WEBP.');
+          photoInput.value='';
+          return;
+        }
+
+        if(file.size>2*1024*1024){
+          alert('Ukuran foto maksimal 2 MB.');
+          photoInput.value='';
+          return;
+        }
+
+        photoPreview.src=URL.createObjectURL(file);
+        photoPreview.style.display='block';
+
+        if(photoPlaceholder){
+          photoPlaceholder.style.display='none';
+        }
+      });
+
+      editForm?.addEventListener('submit',async e=>{
+        e.preventDefault();
+
+        if(!canEditMembers()){
+          alert('Anda tidak memiliki izin mengedit anggota.');
+          return;
+        }
+
+        const fd=new FormData(editForm);
+        const saveButton=document.querySelector('#save-edit-member');
+        const message=document.querySelector('#edit-member-message');
+
+        const data={
+          full_name:String(fd.get('full_name')||'').trim(),
+          location_id:String(fd.get('location_id')||''),
+          address:String(fd.get('address')||'').trim(),
+          whatsapp:String(fd.get('whatsapp')||'').trim(),
+          join_date:fd.get('join_date')||null,
+          belt_level:String(fd.get('belt_level')||'').trim(),
+          status:String(fd.get('status')||'')
+        };
+
+        if(!data.full_name||!data.location_id){
+          message.textContent='Nama dan lokasi wajib diisi.';
+          return;
+        }
+
+        saveButton.disabled=true;
+        message.textContent='Menyimpan perubahan...';
+
+        try{
+          const photoFile=fd.get('member_photo');
+
+          if(photoFile instanceof File && photoFile.size>0){
+            if(photoFile.size>2*1024*1024){
+              throw new Error('Ukuran foto maksimal 2 MB.');
+            }
+
+            const extensions={
+              'image/jpeg':'jpg',
+              'image/png':'png',
+              'image/webp':'webp'
+            };
+
+            if(!extensions[photoFile.type]){
+              throw new Error('Format foto harus JPG, PNG, atau WEBP.');
+            }
+
+            message.textContent='Mengunggah foto profil...';
+
+            const photoPath=
+              `members/${crypto.randomUUID()}.${extensions[photoFile.type]}`;
+
+            const {error:uploadError}=await supabase.storage
+              .from('member-photos')
+              .upload(photoPath,photoFile,{
+                contentType:photoFile.type,
+                cacheControl:'3600',
+                upsert:false
+              });
+
+            if(uploadError)throw uploadError;
+
+            const {data:publicData}=supabase.storage
+              .from('member-photos')
+              .getPublicUrl(photoPath);
+
+            data.photo_url=publicData.publicUrl;
+          }
+
+          message.textContent='Menyimpan data anggota...';
+
+          const {error}=await supabase
+            .from('members')
+            .update(data)
+            .eq('id',fd.get('id'));
+
+          if(error)throw error;
+
+          alert('Data anggota berhasil diperbarui.');
+          await dashboardView();
+
+        }catch(err){
+          message.textContent='Gagal menyimpan: '+err.message;
+          saveButton.disabled=false;
+        }
+      });
+
+      document.querySelector('#cancel-edit-member')?.addEventListener('click',()=>{
+        document.querySelector('#edit-member-panel')?.remove();
+      });
 
       document.querySelector('#edit-member-panel')
         ?.scrollIntoView({behavior:'smooth',block:'start'});
@@ -2835,60 +2956,7 @@ function bindForms(){
     }
   });
 });
-  const editMemberFormElement=document.querySelector('#edit-member-form');
 
-if(editMemberFormElement){
-  editMemberFormElement.addEventListener('submit',async e=>{
-    e.preventDefault();
-
-    if(!canEditMembers()){
-      alert('Anda tidak memiliki izin mengedit anggota.');
-      return;
-    }
-
-    const fd=new FormData(editMemberFormElement);
-    const button=document.querySelector('#save-edit-member');
-    const message=document.querySelector('#edit-member-message');
-
-    const data={
-      full_name:String(fd.get('full_name')||'').trim(),
-      location_id:String(fd.get('location_id')||''),
-      address:String(fd.get('address')||'').trim(),
-      whatsapp:String(fd.get('whatsapp')||'').trim(),
-      join_date:fd.get('join_date')||null,
-      belt_level:String(fd.get('belt_level')||'').trim(),
-      status:String(fd.get('status')||'')
-    };
-
-    if(!data.full_name||!data.location_id){
-      message.textContent='Nama dan lokasi wajib diisi.';
-      return;
-    }
-
-    button.disabled=true;
-    message.textContent='Menyimpan perubahan...';
-
-    try{
-      const {error}=await supabase
-        .from('members')
-        .update(data)
-        .eq('id',fd.get('id'));
-
-      if(error)throw error;
-
-      alert('Data anggota berhasil diperbarui.');
-      await dashboardView();
-
-    }catch(err){
-      message.textContent='Gagal menyimpan: '+err.message;
-      button.disabled=false;
-    }
-  });
-}
-
-document.querySelector('#cancel-edit-member')?.addEventListener('click',()=>{
-  document.querySelector('#edit-member-panel')?.remove();
-});
   const attendanceLoad=document.querySelector('#attendance-load-form');
 
   attendanceLoad?.addEventListener('submit',async e=>{
