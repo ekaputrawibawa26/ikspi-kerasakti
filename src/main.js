@@ -216,7 +216,7 @@ async function getMemberData(){
 
   let mq=supabase
   .from('members')
-  .select('id,member_no,full_name,address,whatsapp,join_date,belt_level,status,location_id,created_at');
+   .select('id,member_no,full_name,photo_url,address,whatsapp,join_date,belt_level,status,location_id,created_at');
   
   if(!isCentral()){
     if(!ids.length)return {locations:[],members:[]};
