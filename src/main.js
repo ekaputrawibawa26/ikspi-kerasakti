@@ -2618,9 +2618,13 @@ async function dashboardView(){
           </div>
 
           <div class="user-chip">
-            <div class="avatar">
-              ${esc((profile.full_name||'I').slice(0,1).toUpperCase())}
-            </div>
+  <div class="avatar">
+    ${
+      profile.photo_url
+        ? `<img src="${esc(profile.photo_url)}" alt="Foto profil" class="avatar-image">`
+        : esc((profile.full_name || 'I').slice(0,1).toUpperCase())
+    }
+  </div>
 
             <div>
               <b>${esc(profile.full_name||profile.username)}</b>
