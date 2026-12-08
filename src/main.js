@@ -30,6 +30,7 @@ let selectedFinanceLocation=null;
 let editingEventId=null;
 let editingAnnouncementId=null;
 let editingAchievementId=null;
+let editingMemberId=null;
 
 const canManageAnnouncements=()=>[
   'ketua_ranting',
@@ -367,9 +368,17 @@ console.log('PETA AKUN ANGGOTA:', accountMap);
                       <td>${esc(m.status||'-')}</td>
                       <td>${esc(accountStatus)}</td>
 
-     ${canAdd?`
+     ${canAdd||canEditMembers()?`
   <td>
-    ${a&&!a.is_deleted?`
+    ${canEditMembers()?`
+      <button type="button"
+        data-edit-member="${esc(m.id)}"
+        style="background:#2563eb;color:white">
+        Edit Data
+      </button>
+    `:''}
+
+    ${canAdd&&a&&!a.is_deleted?`
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${a.is_active?`
           <button type="button"
