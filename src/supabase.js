@@ -85,12 +85,15 @@ export const createMemberAccount = async (memberData) => {
 };
 
 // MEMBUAT AKUN PENGURUS
+
 export async function createManagementAccount({
   username,
   full_name,
   password,
   role,
-  location_ids
+  location_ids,
+  photo_base64,
+  photo_mime
 }) {
   if (!supabase) {
     throw new Error('Supabase belum dikonfigurasi');
@@ -115,10 +118,13 @@ export async function createManagementAccount({
       full_name,
       password,
       role,
-      location_ids
+      location_ids,
+      photo_base64: photo_base64 || null,
+      photo_mime: photo_mime || null
     }
   );
 }
+
 
 // MENGAMBIL LOGO APLIKASI
 export const getAppLogo = async () => {
