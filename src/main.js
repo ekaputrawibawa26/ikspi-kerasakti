@@ -559,8 +559,22 @@ async function manajemenAkunContent(){
           <p class="error">Tambahkan lokasi terlebih dahulu.</p>
         `:`
           <form id="management-form" style="display:flex;flex-direction:column;gap:10px">
-            <label>Nama lengkap *</label>
-            <input name="full_name" required>
+            <label>Foto Profil Pengurus</label>
+<input
+  type="file"
+  name="management_photo"
+  id="management-photo"
+  accept="image/jpeg,image/png,image/webp"
+>
+
+<img
+  id="management-photo-preview"
+  style="display:none;width:110px;height:110px;object-fit:cover;border-radius:50%;"
+  alt="Preview foto pengurus"
+>
+
+<label>Nama lengkap *</label>
+<input name="full_name" required>
 
             <label>Username *</label>
             <input name="username" required minlength="3" maxlength="32">
