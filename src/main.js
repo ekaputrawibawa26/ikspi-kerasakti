@@ -2787,6 +2787,60 @@ function bindForms(){
     }
   });
 });
+  const editMemberFormElement=document.querySelector('#edit-member-form');
+
+if(editMemberFormElement){
+  editMemberFormElement.addEventListener('submit',async e=>{
+    e.preventDefault();
+
+    if(!canEditMembers()){
+      alert('Anda tidak memiliki izin mengedit anggota.');
+      return;
+    }
+
+    const fd=new FormData(editMemberFormElement);
+    const button=document.querySelector('#save-edit-member');
+    const message=document.querySelector('#edit-member-message');
+
+    const data={
+      full_name:String(fd.get('full_name')||'').trim(),
+      location_id:String(fd.get('location_id')||''),
+      address:String(fd.get('address')||'').trim(),
+      whatsapp:String(fd.get('whatsapp')||'').trim(),
+      join_date:fd.get('join_date')||null,
+      belt_level:String(fd.get('belt_level')||'').trim(),
+      status:String(fd.get('status')||'')
+    };
+
+    if(!data.full_name||!data.location_id){
+      message.textContent='Nama dan lokasi wajib diisi.';
+      return;
+    }
+
+    button.disabled=true;
+    message.textContent='Menyimpan perubahan...';
+
+    try{
+      const {error}=await supabase
+        .from('members')
+        .update(data)
+        .eq('id',fd.get('id'));
+
+      if(error)throw error;
+
+      alert('Data anggota berhasil diperbarui.');
+      await dashboardView();
+
+    }catch(err){
+      message.textContent='Gagal menyimpan: '+err.message;
+      button.disabled=false;
+    }
+  });
+}
+
+document.querySelector('#cancel-edit-member')?.addEventListener('click',()=>{
+  document.querySelector('#edit-member-panel')?.remove();
+});
   const attendanceLoad=document.querySelector('#attendance-load-form');
 
   attendanceLoad?.addEventListener('submit',async e=>{
