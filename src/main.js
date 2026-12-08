@@ -290,8 +290,8 @@ function editMemberForm(m,locations){
 
         <label>Status Anggota</label>
         <select name="status">
-          <option value="aktif" ${m.status==='aktif'?'selected':''}>Aktif</option>
-          <option value="nonaktif" ${m.status==='nonaktif'?'selected':''}>Nonaktif</option>
+          <option value="Aktif" ${m.status==='Aktif'?'selected':''}>Aktif</option>
+<option value="Nonaktif" ${m.status==='Nonaktif'?'selected':''}>Nonaktif</option>
         </select>
 
         <div style="display:flex;gap:8px">
