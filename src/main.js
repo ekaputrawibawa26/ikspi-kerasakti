@@ -2932,16 +2932,46 @@ if(memberPhotoInput&&memberPhotoPreview){
       const b=document.querySelector('#save-member');
       const m=document.querySelector('#member-message');
 
-      const data={
-        full_name:String(fd.get('full_name')||'').trim(),
-        username:String(fd.get('username')||'').trim().toLowerCase(),
-        password:String(fd.get('password')||''),
-        location_id:String(fd.get('location_id')||''),
-        address:String(fd.get('address')||'').trim(),
-        whatsapp:String(fd.get('whatsapp')||'').trim(),
-        join_date:String(fd.get('join_date')||''),
-        belt_level:String(fd.get('belt_level')||'').trim()
-      };
+      
+const data={
+  full_name:String(fd.get('full_name')||'').trim(),
+  username:String(fd.get('username')||'').trim().toLowerCase(),
+  password:String(fd.get('password')||''),
+  location_id:String(fd.get('location_id')||''),
+  address:String(fd.get('address')||'').trim(),
+  whatsapp:String(fd.get('whatsapp')||'').trim(),
+  join_date:String(fd.get('join_date')||''),
+  belt_level:String(fd.get('belt_level')||'').trim()
+};
+
+const photoFile=fd.get('member_photo');
+
+if(photoFile instanceof File && photoFile.size>0){
+  if(photoFile.size>2*1024*1024){
+    m.textContent='Ukuran foto maksimal 2 MB.';
+    return;
+  }
+
+  if(!['image/jpeg','image/png','image/webp'].includes(photoFile.type)){
+    m.textContent='Format foto harus JPG, PNG, atau WEBP.';
+    return;
+  }
+
+  data.photo_base64=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+
+    reader.onload=()=>{
+      resolve(String(reader.result).split(',')[1]);
+    };
+
+    reader.onerror=()=>reject(new Error('Gagal membaca foto.'));
+
+    reader.readAsDataURL(photoFile);
+  });
+
+  data.photo_mime=photoFile.type;
+}
+
 
       if(data.password.length<8){
         m.textContent='Password minimal 8 karakter.';
