@@ -418,7 +418,7 @@ async function dataAnggotaContent(){
                                 data-member-account-action="delete"
                                 data-profile-id="${esc(a.id)}"
                                 style="background:#dc2626;color:white">
-                                Hapus Permanen
+                                Hapus Permane
                               </button>
                             </div>
                           `:a?.is_deleted?'—':'Belum ada akun'}
@@ -442,113 +442,6 @@ async function dataAnggotaContent(){
     `;
   }
 }
-
-function editMemberForm(m,locations){
-  return `
-    <section class="panel" id="edit-member-panel" style="padding:20px">
-      <h3>✏️ Edit Data Anggota</h3>
-
-      <form id="edit-member-form" style="display:flex;flex-direction:column;gap:9px">
-
-        <input type="hidden" name="id" value="${esc(m.id)}">
-
-    const canAdd=canManageMembers();
-
-    const locNames=Object.fromEntries(
-      locations.map(x=>[x.id,x.name])
-    );
-
-    const {data:accounts,error:accountError}=await supabase
-      .from('profiles')
-      .select('id,member_id,username,is_active,is_deleted')
-      .eq('role','anggota');
-
-    if(accountError)throw accountError;
-
-    const accountMap=Object.fromEntries(
-      (accounts||[]).map(a=>[a.member_id,a])
-    );
-console.log('DATA AKUN ANGGOTA:', accounts);
-console.log('PETA AKUN ANGGOTA:', accountMap);
-    return `
-      ${canAdd?`
-        <section class="panel" style="padding:20px">
-          <h3>🥋 Tambah Anggota Baru</h3>
-          <p class="muted">Pendaftaran anggota sekaligus pembuatan akun login.</p>
-
-          ${!locations.length?`
-            <p class="error">Lokasi latihan belum tersedia.</p>
-          `:`
-            <form id="member-form" style="display:flex;flex-direction:column;gap:9px">
-             
-<label>Foto Profil Anggota</label>
-<input
-  type="file"
-  name="member_photo"
-  id="member-photo"
-  accept="image/jpeg,image/png,image/webp"
->
-<small class="muted">Format JPG, PNG, atau WEBP. Maksimal 2 MB.</small>
-
-<img
-  id="member-photo-preview"
-  alt="Pratinjau foto anggota"
-  style="display:none;width:110px;height:110px;object-fit:cover;border-radius:50%;border:2px solid #2563eb"
->
-
-              <label>Nama lengkap *</label>
-              <input name="full_name" id="member-full-name" required>
-
-              <label>Username login *</label>
-              <input name="username" id="member-username" required minlength="3" maxlength="32">
-              <small class="muted">Otomatis dibuat dari nama.</small>
-
-              <label>Password awal *</label>
-              <input name="password" type="password" required minlength="8">
-
-              <label>Lokasi latihan *</label>
-              <select name="location_id" required>
-                <option value="">Pilih lokasi</option>
-                ${locations.map(x=>`
-                  <option value="${esc(x.id)}">${esc(x.name)}</option>
-                `).join('')}
-              </select>
-
-              <label>Alamat</label>
-              <textarea name="address" rows="2"></textarea>
-
-              <label>Nomor WhatsApp</label>
-              <input name="whatsapp" type="tel">
-
-              <label>Tanggal bergabung</label>
-              <input name="join_date" type="date">
-
-              <label>Tingkat sabuk</label>
-              <input name="belt_level" placeholder="Contoh: Polos">
-
-              <button id="save-member" type="submit">Simpan Anggota dan Buat Akun</button>
-              <p id="member-message" aria-live="polite"></p>
-            </form>
-          `}
-        </section>
-      `:''}
-
-      <section class="panel" id="member-list-panel">
-  <h3>Daftar Anggota</h3>
-        <p class="muted">Jumlah anggota ditemukan: ${members.length}</p>
-
-        ${!members.length?`
-          <p>Belum ada data anggota.</p>
-        `:`
-          <div style="overflow-x:auto">
-            <table style="width:100%;min-width:850px;border-collapse:collapse">
-              <thead>
-                <tr>
-                  <th>No. Anggota</th>
-                  <th>Nama</th>
-                  <th>Lokasi</th>
-                  <th>WhatsApp</th>
-
 
 function editMemberForm(m,locations){
   return `
