@@ -252,6 +252,10 @@ async function countRows(table,filter=q=>q){
 /* =========================
    DATA ANGGOTA
 ========================= */
+
+async function dataAnggotaContent(){
+  try{
+    const {locations,members}=await getMemb
 function editMemberForm(m,locations){
   return `
     <section class="panel" id="edit-member-panel" style="padding:20px">
@@ -260,6 +264,36 @@ function editMemberForm(m,locations){
       <form id="edit-member-form" style="display:flex;flex-direction:column;gap:9px">
 
         <input type="hidden" name="id" value="${esc(m.id)}">
+
+        <label>Foto Profil Anggota</label>
+
+        <img
+          id="edit-member-photo-preview"
+          src="${esc(m.photo_url||'')}"
+          alt="Foto profil anggota"
+          style="
+            width:120px;
+            height:120px;
+            object-fit:cover;
+            border-radius:50%;
+            border:2px solid #2563eb;
+            display:${m.photo_url?'block':'none'}
+          "
+        >
+
+        <p id="edit-member-photo-placeholder" class="muted"
+          style="display:${m.photo_url?'none':'block'}">
+          Belum ada foto profil.
+        </p>
+
+        <input
+          type="file"
+          name="member_photo"
+          id="edit-member-photo"
+          accept="image/jpeg,image/png,image/webp"
+        >
+
+        <small class="muted">JPG, PNG, atau WEBP. Maksimal 2 MB. Kosongkan jika tidak ingin mengganti foto.</small>
 
         <label>Nomor Anggota</label>
         <input value="${esc(m.member_no||'-')}" disabled>
@@ -291,7 +325,7 @@ function editMemberForm(m,locations){
         <label>Status Anggota</label>
         <select name="status">
           <option value="Aktif" ${m.status==='Aktif'?'selected':''}>Aktif</option>
-<option value="Nonaktif" ${m.status==='Nonaktif'?'selected':''}>Nonaktif</option>
+          <option value="Nonaktif" ${m.status==='Nonaktif'?'selected':''}>Nonaktif</option>
         </select>
 
         <div style="display:flex;gap:8px">
@@ -306,9 +340,7 @@ function editMemberForm(m,locations){
     </section>
   `;
 }
-async function dataAnggotaContent(){
-  try{
-    const {locations,members}=await getMemberData();
+erData();
     const canAdd=canManageMembers();
 
     const locNames=Object.fromEntries(
