@@ -527,7 +527,6 @@ function editMemberForm(m,locations){
     </section>
   `;
 }
-erData();
     const canAdd=canManageMembers();
 
     const locNames=Object.fromEntries(
