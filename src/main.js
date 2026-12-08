@@ -1,9 +1,13 @@
-import './style.css';
 import {
-  supabase, isConfigured, usernameToInternalEmail,
-  createMemberAccount, createManagementAccount, getAppLogo, uploadAppLogo
+  supabase,
+  isConfigured,
+  usernameToInternalEmail,
+  createMemberAccount,
+  createManagementAccount,
+  manageManagementAccount,
+  getAppLogo,
+  uploadAppLogo
 } from './supabase.js';
-
 const app = document.querySelector('#app');
 
 const roleNames = {
