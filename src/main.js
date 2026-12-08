@@ -374,8 +374,8 @@ console.log('PETA AKUN ANGGOTA:', accountMap);
         </section>
       `:''}
 
-      <section class="panel">
-        <h3>Daftar Anggota</h3>
+      <section class="panel" id="member-list-panel">
+  <h3>Daftar Anggota</h3>
         <p class="muted">Jumlah anggota ditemukan: ${members.length}</p>
 
         ${!members.length?`
