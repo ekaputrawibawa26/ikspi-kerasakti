@@ -3565,11 +3565,11 @@ async function profilSayaContent(){
     const nama=data.full_name||'Pengurus';
 
     const foto=data.photo_url
-      ? `<img src="${esc(data.photo_url)}" alt="Foto profil"
-          style="width:110px;height:110px;object-fit:cover;border-radius:50%;">`
-      : `<div class="avatar" style="width:110px;height:110px;font-size:36px;">
-          ${esc(nama.slice(0,1).toUpperCase())}
-        </div>`;
+  ? `<img src="${esc(data.photo_url)}" alt="Foto profil"
+      style="width:90px;height:90px;min-width:90px;object-fit:cover;border-radius:50%;display:block;">`
+  : `<div class="avatar" style="width:90px;height:90px;min-width:90px;font-size:30px;border-radius:50%;">
+      ${esc(nama.slice(0,1).toUpperCase())}
+    </div>`;
 
     return `
       <section class="panel">
@@ -3627,12 +3627,14 @@ async function profilSayaContent(){
     `;
   }
 
-  const foto=data.photo_url
-    ? `<img src="${esc(data.photo_url)}" alt="Foto anggota"
-        style="width:110px;height:110px;object-fit:cover;border-radius:50%;">`
-    : `<div class="avatar" style="width:110px;height:110px;font-size:36px;">
-        ${esc((data.full_name||'A').slice(0,1).toUpperCase())}
-      </div>`;
+  
+const foto = data.photo_url
+  ? `<img src="${esc(data.photo_url)}" alt="Foto profil"
+      style="width:90px;height:90px;min-width:90px;object-fit:cover;border-radius:50%;display:block;">`
+  : `<div class="avatar" style="width:90px;height:90px;min-width:90px;font-size:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+      ${esc(nama.slice(0,1).toUpperCase())}
+    </div>`;
+
 
   const tanggal=data.join_date
     ? new Date(data.join_date+'T00:00:00').toLocaleDateString('id-ID',{
