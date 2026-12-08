@@ -154,7 +154,10 @@ const isCentral=()=>profile?.role==='ketua_ranting';
 const canManageMembers=()=>[
   'ketua_ranting','sekretaris','pelatih'
 ].includes(profile?.role);
-
+const canEditMembers=()=>[
+  'ketua_ranting',
+  'sekretaris'
+].includes(profile?.role);
 const canManageLogo=()=>isCentral();
 
 const canManageEvents=()=>[
