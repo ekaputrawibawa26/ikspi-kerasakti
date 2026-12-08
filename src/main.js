@@ -252,10 +252,197 @@ async function countRows(table,filter=q=>q){
 /* =========================
    DATA ANGGOTA
 ========================= */
-
+  
 async function dataAnggotaContent(){
   try{
     const {locations,members}=await getMemberData();
+    const canAdd=canManageMembers();
+
+    const locNames=Object.fromEntries(
+      locations.map(x=>[x.id,x.name])
+    );
+
+    const {data:accounts,error:accountError}=await supabase
+      .from('profiles')
+      .select('id,member_id,username,is_active,is_deleted')
+      .eq('role','anggota');
+
+    if(accountError)throw accountError;
+
+    const accountMap=Object.fromEntries(
+      (accounts||[]).map(a=>[a.member_id,a])
+    );
+
+    console.log('DATA AKUN ANGGOTA:',accounts);
+    console.log('PETA AKUN ANGGOTA:',accountMap);
+
+    return `
+      ${canAdd?`
+        <section class="panel" style="padding:20px">
+          <h3>🥋 Tambah Anggota Baru</h3>
+          <p class="muted">Pendaftaran anggota sekaligus pembuatan akun login.</p>
+
+          ${!locations.length?`
+            <p class="error">Lokasi latihan belum tersedia.</p>
+          `:`
+            <form id="member-form" style="display:flex;flex-direction:column;gap:9px">
+
+              <label>Foto Profil Anggota</label>
+              <input
+                type="file"
+                name="member_photo"
+                id="member-photo"
+                accept="image/jpeg,image/png,image/webp"
+              >
+              <small class="muted">Format JPG, PNG, atau WEBP. Maksimal 2 MB.</small>
+
+              <img
+                id="member-photo-preview"
+                alt="Pratinjau foto anggota"
+                style="display:none;width:110px;height:110px;object-fit:cover;border-radius:50%;border:2px solid #2563eb"
+              >
+
+              <label>Nama lengkap *</label>
+              <input name="full_name" id="member-full-name" required>
+
+              <label>Username login *</label>
+              <input name="username" id="member-username" required minlength="3" maxlength="32">
+              <small class="muted">Otomatis dibuat dari nama.</small>
+
+              <label>Password awal *</label>
+              <input name="password" type="password" required minlength="8">
+
+              <label>Lokasi latihan *</label>
+              <select name="location_id" required>
+                <option value="">Pilih lokasi</option>
+                ${locations.map(x=>`
+                  <option value="${esc(x.id)}">${esc(x.name)}</option>
+                `).join('')}
+              </select>
+
+              <label>Alamat</label>
+              <textarea name="address" rows="2"></textarea>
+
+              <label>Nomor WhatsApp</label>
+              <input name="whatsapp" type="tel">
+
+              <label>Tanggal bergabung</label>
+              <input name="join_date" type="date">
+
+              <label>Tingkat sabuk</label>
+              <input name="belt_level" placeholder="Contoh: Polos">
+
+              <button id="save-member" type="submit">Simpan Anggota dan Buat Akun</button>
+              <p id="member-message" aria-live="polite"></p>
+            </form>
+          `}
+        </section>
+      `:''}
+
+      <section class="panel" id="member-list-panel">
+        <h3>Daftar Anggota</h3>
+        <p class="muted">Jumlah anggota ditemukan: ${members.length}</p>
+
+        ${!members.length?`
+          <p>Belum ada data anggota.</p>
+        `:`
+          <div style="overflow-x:auto">
+            <table style="width:100%;min-width:850px;border-collapse:collapse">
+              <thead>
+                <tr>
+                  <th>No. Anggota</th>
+                  <th>Nama</th>
+                  <th>Lokasi</th>
+                  <th>WhatsApp</th>
+                  <th>Alamat</th>
+                  <th>Sabuk</th>
+                  <th>Status Anggota</th>
+                  <th>Status Akun</th>
+                  ${canAdd||canEditMembers()?'<th>Tindakan</th>':''}
+                </tr>
+              </thead>
+              <tbody>
+                ${members.map(m=>{
+                  const a=accountMap[m.id];
+
+                  let accountStatus='Belum memiliki akun';
+
+                  if(a?.is_deleted){
+                    accountStatus='Dihapus permanen';
+                  }else if(a?.is_active){
+                    accountStatus='Aktif';
+                  }else if(a){
+                    accountStatus='Nonaktif';
+                  }
+
+                  return `
+                    <tr>
+                      <td>${esc(m.member_no||'-')}</td>
+                      <td>${esc(m.full_name)}</td>
+                      <td>${esc(locNames[m.location_id]||'-')}</td>
+                      <td>${esc(m.whatsapp||'-')}</td>
+                      <td>${esc(m.address||'-')}</td>
+                      <td>${esc(m.belt_level||'-')}</td>
+                      <td>${esc(m.status||'-')}</td>
+                      <td>${esc(accountStatus)}</td>
+
+                      ${canAdd||canEditMembers()?`
+                        <td>
+                          ${canEditMembers()?`
+                            <button type="button"
+                              data-edit-member="${esc(m.id)}"
+                              style="background:#2563eb;color:white">
+                              Edit Data
+                            </button>
+                          `:''}
+
+                          ${canAdd&&a&&!a.is_deleted?`
+                            <div style="display:flex;gap:6px;flex-wrap:wrap">
+                              ${a.is_active?`
+                                <button type="button"
+                                  data-member-account-action="deactivate"
+                                  data-profile-id="${esc(a.id)}"
+                                  style="background:#d97706;color:white">
+                                  Nonaktifkan
+                                </button>
+                              `:`
+                                <button type="button"
+                                  data-member-account-action="activate"
+                                  data-profile-id="${esc(a.id)}"
+                                  style="background:#15803d;color:white">
+                                  Aktifkan Kembali
+                                </button>
+                              `}
+
+                              <button type="button"
+                                data-member-account-action="delete"
+                                data-profile-id="${esc(a.id)}"
+                                style="background:#dc2626;color:white">
+                                Hapus Permanen
+                              </button>
+                            </div>
+                          `:a?.is_deleted?'—':'Belum ada akun'}
+                        </td>
+                      `:''}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
+    `;
+  }catch(e){
+    return `
+      <section class="panel">
+        <h3>Data Anggota</h3>
+        <p class="error">${esc(e.message)}</p>
+      </section>
+    `;
+  }
+}
+
 function editMemberForm(m,locations){
   return `
     <section class="panel" id="edit-member-panel" style="padding:20px">
@@ -473,58 +660,92 @@ console.log('PETA AKUN ANGGOTA:', accountMap);
   <td>
     ${canEditMembers()?`
       <button type="button"
-        data-edit-member="${esc(m.id)}"
-        style="background:#2563eb;color:white">
-        Edit Data
-      </button>
-    `:''}
 
-    ${canAdd&&a&&!a.is_deleted?`
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        ${a.is_active?`
-          <button type="button"
-            data-member-account-action="deactivate"
-            data-profile-id="${esc(a.id)}"
-            style="background:#d97706;color:white">
-            Nonaktifkan
-          </button>
-        `:`
-          <button type="button"
-            data-member-account-action="activate"
-            data-profile-id="${esc(a.id)}"
-            style="background:#15803d;color:white">
-            Aktifkan Kembali
-          </button>
-        `}
+function editMemberForm(m,locations){
+  return `
+    <section class="panel" id="edit-member-panel" style="padding:20px">
+      <h3>✏️ Edit Data Anggota</h3>
 
-        <button type="button"
-          data-member-account-action="delete"
-          data-profile-id="${esc(a.id)}"
-          style="background:#dc2626;color:white">
-          Hapus Permanen
-        </button>
-      </div>
-    `:a?.is_deleted?'—':'Belum ada akun'}
-  </td>
-`:''}
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        `}
-      </section>
-    `;
-  }catch(e){
-    return `
-      <section class="panel">
-        <h3>Data Anggota</h3>
-        <p class="error">${esc(e.message)}</p>
-      </section>
-    `;
-  }
+      <form id="edit-member-form" style="display:flex;flex-direction:column;gap:9px">
+
+        <input type="hidden" name="id" value="${esc(m.id)}">
+
+        <label>Foto Profil Anggota</label>
+
+        <img
+          id="edit-member-photo-preview"
+          src="${esc(m.photo_url||'')}"
+          alt="Foto profil anggota"
+          style="
+            width:120px;
+            height:120px;
+            object-fit:cover;
+            border-radius:50%;
+            border:2px solid #2563eb;
+            display:${m.photo_url?'block':'none'}
+          "
+        >
+
+        <p id="edit-member-photo-placeholder" class="muted"
+          style="display:${m.photo_url?'none':'block'}">
+          Belum ada foto profil.
+        </p>
+
+        <input
+          type="file"
+          name="member_photo"
+          id="edit-member-photo"
+          accept="image/jpeg,image/png,image/webp"
+        >
+
+        <small class="muted">JPG, PNG, atau WEBP. Maksimal 2 MB. Kosongkan jika tidak ingin mengganti foto.</small>
+
+        <label>Nomor Anggota</label>
+        <input value="${esc(m.member_no||'-')}" disabled>
+
+        <label>Nama Lengkap *</label>
+        <input name="full_name" value="${esc(m.full_name||'')}" required>
+
+        <label>Lokasi Latihan *</label>
+        <select name="location_id" required>
+          ${locations.map(x=>`
+            <option value="${esc(x.id)}" ${x.id===m.location_id?'selected':''}>
+              ${esc(x.name)}
+            </option>
+          `).join('')}
+        </select>
+
+        <label>Alamat</label>
+        <textarea name="address" rows="2">${esc(m.address||'')}</textarea>
+
+        <label>Nomor WhatsApp</label>
+        <input name="whatsapp" value="${esc(m.whatsapp||'')}">
+
+        <label>Tanggal Bergabung</label>
+        <input type="date" name="join_date" value="${esc(m.join_date||'')}">
+
+        <label>Tingkat Sabuk</label>
+        <input name="belt_level" value="${esc(m.belt_level||'')}">
+
+        <label>Status Anggota</label>
+        <select name="status">
+          <option value="Aktif" ${m.status==='Aktif'?'selected':''}>Aktif</option>
+          <option value="Nonaktif" ${m.status==='Nonaktif'?'selected':''}>Nonaktif</option>
+        </select>
+
+        <div style="display:flex;gap:8px">
+          <button type="submit" id="save-edit-member">Simpan Perubahan</button>
+          <button type="button" id="cancel-edit-member" style="background:#64748b">
+            Batal
+          </button>
+        </div>
+
+        <p id="edit-member-message" aria-live="polite"></p>
+      </form>
+    </section>
+  `;
 }
+
 
 /* =========================
    MANAJEMEN AKUN PENGURUS
