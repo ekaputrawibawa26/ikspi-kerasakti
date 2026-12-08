@@ -142,7 +142,7 @@ async function getProfile(){
 
   const {data,error}=await supabase
     .from('profiles')
-    .select('id,username,full_name,role,location_id,member_id,is_active,is_deleted,locations(name)')
+    .select('id,username,full_name,role,location_id,member_id,is_active,is_deleted,photo_url,locations(name)')
     .eq('id',user.id)
     .single();
 
