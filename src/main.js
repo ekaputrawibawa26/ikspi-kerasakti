@@ -337,6 +337,22 @@ console.log('PETA AKUN ANGGOTA:', accountMap);
             <p class="error">Lokasi latihan belum tersedia.</p>
           `:`
             <form id="member-form" style="display:flex;flex-direction:column;gap:9px">
+             
+<label>Foto Profil Anggota</label>
+<input
+  type="file"
+  name="member_photo"
+  id="member-photo"
+  accept="image/jpeg,image/png,image/webp"
+>
+<small class="muted">Format JPG, PNG, atau WEBP. Maksimal 2 MB.</small>
+
+<img
+  id="member-photo-preview"
+  alt="Pratinjau foto anggota"
+  style="display:none;width:110px;height:110px;object-fit:cover;border-radius:50%;border:2px solid #2563eb"
+>
+
               <label>Nama lengkap *</label>
               <input name="full_name" id="member-full-name" required>
 
