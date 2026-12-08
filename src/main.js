@@ -214,9 +214,9 @@ async function getMemberData(){
     .order('name');
 
   let mq=supabase
-    .from('members')
-    .select('id,member_no,full_name,whatsapp,belt_level,status,location_id,created_at');
-
+  .from('members')
+  .select('id,member_no,full_name,address,whatsapp,join_date,belt_level,status,location_id,created_at');
+  
   if(!isCentral()){
     if(!ids.length)return {locations:[],members:[]};
     lq=lq.in('id',ids);
