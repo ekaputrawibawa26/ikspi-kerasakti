@@ -3153,77 +3153,77 @@ managementPhoto?.addEventListener('change',()=>{
   managementPreview.style.display='block';
 });
 
-  management?.addEventListener('submit',async e=>{
-    e.preventDefault();
+  
+management?.addEventListener('submit', async e => {
+  e.preventDefault();
 
-    const fd=new FormData(management);
-    const b=document.querySelector('#save-management');
-    const m=document.querySelector('#management-message');
+  const fd = new FormData(management);
+  const b = document.querySelector('#save-management');
+  const m = document.querySelector('#management-message');
 
-    const location_ids=fd.getAll('location_ids');
+  const location_ids = fd.getAll('location_ids');
 
-    const data={
-      
-const photoFile = fd.get('management_photo');
+  const data = {
+    full_name: String(fd.get('full_name') || '').trim(),
+    username: String(fd.get('username') || '').trim().toLowerCase(),
+    password: String(fd.get('password') || ''),
+    role: String(fd.get('role') || ''),
+    location_ids,
+    photo_base64: null,
+    photo_mime: null
+  };
 
-let photo_base64 = null;
-let photo_mime = null;
-
-if (photoFile instanceof File && photoFile.size > 0) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(photoFile.type)) {
-    m.textContent = 'Format foto harus JPG, PNG, atau WEBP.';
+  if (data.password.length < 8 || !location_ids.length) {
+    m.textContent = 'Password minimal 8 karakter dan pilih lokasi.';
     return;
   }
 
-  if (photoFile.size > 2 * 1024 * 1024) {
-    m.textContent = 'Ukuran foto maksimal 2 MB.';
-    return;
+  b.disabled = true;
+
+  try {
+    const photoFile = fd.get('management_photo');
+
+    if (photoFile instanceof File && photoFile.size > 0) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(photoFile.type)) {
+        throw new Error('Format foto harus JPG, PNG, atau WEBP.');
+      }
+
+      if (photoFile.size > 2 * 1024 * 1024) {
+        throw new Error('Ukuran foto maksimal 2 MB.');
+      }
+
+      data.photo_mime = photoFile.type;
+
+      const buffer = await photoFile.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+
+      let binary = '';
+
+      bytes.forEach(byte => {
+        binary += String.fromCharCode(byte);
+      });
+
+      data.photo_base64 = btoa(binary);
+    }
+
+    m.textContent = 'Membuat akun pengurus...';
+
+    const r = await createManagementAccount(data);
+
+    if (!r?.success) {
+      throw new Error(r?.error || 'Pembuatan akun gagal.');
+    }
+
+    m.textContent = 'Akun berhasil dibuat: ' + (r.username || data.username);
+
+    await dashboardView();
+
+  } catch (err) {
+    m.textContent = 'Gagal: ' + err.message;
+    b.disabled = false;
   }
+});
 
-  photo_mime = photoFile.type;
-
-  const buffer = await photoFile.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-
-  let binary = '';
-
-  bytes.forEach(byte => {
-    binary += String.fromCharCode(byte);
-  });
-
-  photo_base64 = btoa(binary);
-}
-
-const data = {
-  full_name: String(fd.get('full_name') || '').trim(),
-  username: String(fd.get('username') || '').trim().toLowerCase(),
-  password: String(fd.get('password') || ''),
-  role: String(fd.get('role') || ''),
-  location_ids,
-  photo_base64,
-  photo_mime
-};
-
-    };
-
-    if(data.password.length<8||!location_ids.length){
-      m.textContent='Password minimal 8 karakter dan pilih lokasi.';
-      return;
-    }
-
-    b.disabled=true;
-
-    try{
-      const r=await createManagementAccount(data);
-      m.textContent='Akun berhasil dibuat: '+(r?.username||data.username);
-
-      await dashboardView();
-
-    }catch(err){
-      m.textContent='Gagal: '+err.message;
-      b.disabled=false;
-    }
-  });
 
   document.querySelectorAll('[data-account-action]').forEach(button=>{
     button.addEventListener('click',async()=>{
