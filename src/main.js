@@ -2752,7 +2752,41 @@ function bindForms(){
     });
   });
 
-  
+  document.querySelectorAll('[data-edit-member]').forEach(button=>{
+  button.addEventListener('click',async()=>{
+    if(!canEditMembers())return;
+
+    const memberId=button.dataset.editMember;
+
+    button.disabled=true;
+
+    try{
+      const {members,locations}=await getMemberData();
+      const member=members.find(m=>m.id===memberId);
+
+      if(!member)throw new Error('Data anggota tidak ditemukan.');
+
+      document.querySelector('#edit-member-panel')?.remove();
+
+      const list=document.querySelector('#member-list-panel');
+
+      if(!list)throw new Error('Panel daftar anggota tidak ditemukan.');
+
+      list.insertAdjacentHTML(
+        'beforebegin',
+        editMemberForm(member,locations)
+      );
+
+      document.querySelector('#edit-member-panel')
+        ?.scrollIntoView({behavior:'smooth',block:'start'});
+
+    }catch(err){
+      alert('Gagal membuka formulir: '+err.message);
+    }finally{
+      button.disabled=false;
+    }
+  });
+});
   const attendanceLoad=document.querySelector('#attendance-load-form');
 
   attendanceLoad?.addEventListener('submit',async e=>{
