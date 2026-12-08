@@ -3159,11 +3159,47 @@ managementPhoto?.addEventListener('change',()=>{
     const location_ids=fd.getAll('location_ids');
 
     const data={
-      full_name:String(fd.get('full_name')||'').trim(),
-      username:String(fd.get('username')||'').trim().toLowerCase(),
-      password:String(fd.get('password')||''),
-      role:String(fd.get('role')||''),
-      location_ids
+      
+const photoFile = fd.get('management_photo');
+
+let photo_base64 = null;
+let photo_mime = null;
+
+if (photoFile instanceof File && photoFile.size > 0) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(photoFile.type)) {
+    m.textContent = 'Format foto harus JPG, PNG, atau WEBP.';
+    return;
+  }
+
+  if (photoFile.size > 2 * 1024 * 1024) {
+    m.textContent = 'Ukuran foto maksimal 2 MB.';
+    return;
+  }
+
+  photo_mime = photoFile.type;
+
+  const buffer = await photoFile.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+
+  let binary = '';
+
+  bytes.forEach(byte => {
+    binary += String.fromCharCode(byte);
+  });
+
+  photo_base64 = btoa(binary);
+}
+
+const data = {
+  full_name: String(fd.get('full_name') || '').trim(),
+  username: String(fd.get('username') || '').trim().toLowerCase(),
+  password: String(fd.get('password') || ''),
+  role: String(fd.get('role') || ''),
+  location_ids,
+  photo_base64,
+  photo_mime
+};
+
     };
 
     if(data.password.length<8||!location_ids.length){
