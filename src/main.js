@@ -339,7 +339,7 @@ console.log('PETA AKUN ANGGOTA:', accountMap);
                   <th>Sabuk</th>
                   <th>Status Anggota</th>
                   <th>Status Akun</th>
-                  ${canAdd?'<th>Tindakan</th>':''}
+                  ${canAdd||canEditMembers()?'<th>Tindakan</th>':''}
                 </tr>
               </thead>
               <tbody>
