@@ -3119,6 +3119,35 @@ memberForm.addEventListener('submit',async e=>{
   }
 
   const management=document.querySelector('#management-form');
+  const managementPhoto=document.querySelector('#management-photo');
+const managementPreview=document.querySelector('#management-photo-preview');
+
+managementPhoto?.addEventListener('change',()=>{
+  const file=managementPhoto.files?.[0];
+
+  if(!file){
+    managementPreview.style.display='none';
+    managementPreview.removeAttribute('src');
+    return;
+  }
+
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+    alert('Format foto harus JPG, PNG, atau WEBP.');
+    managementPhoto.value='';
+    managementPreview.style.display='none';
+    return;
+  }
+
+  if(file.size>2*1024*1024){
+    alert('Ukuran foto maksimal 2 MB.');
+    managementPhoto.value='';
+    managementPreview.style.display='none';
+    return;
+  }
+
+  managementPreview.src=URL.createObjectURL(file);
+  managementPreview.style.display='block';
+});
 
   management?.addEventListener('submit',async e=>{
     e.preventDefault();
