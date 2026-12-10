@@ -2600,7 +2600,21 @@ async function dashboardView(){
     content=await laporanContent();
 
   }else if(activeMenu==='Kas Saya'){
+  try{
     content=await kasSayaContent();
+  }catch(err){
+    console.error('ERROR MENU KAS SAYA:',err);
+
+    content=`
+      <section class="panel">
+        <h3>Kas Saya</h3>
+        <p class="error">
+          Menu Kas Saya gagal dibuka.
+        </p>
+        <p>${esc(err.message||String(err))}</p>
+      </section>
+    `;
+  }
   
   }else if(activeMenu==='Profil Saya'){
    content=await profilSayaContent();
