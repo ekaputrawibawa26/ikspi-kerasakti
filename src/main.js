@@ -3306,6 +3306,10 @@ if (error) {
 ========================= */
 
 function bindFinanceForms(){
+
+  // =====================================
+  // PEMBAYARAN IURAN
+  // =====================================
   const payment=document.querySelector('#payment-form');
 
   payment?.addEventListener('submit',async e=>{
@@ -3317,33 +3321,28 @@ function bindFinanceForms(){
 
     const duesId=String(fd.get('dues_id')||'');
     const amount=Number(fd.get('amount'));
-
     const opt=document.querySelector('#payment-dues')?.selectedOptions[0];
     const remaining=Number(opt?.dataset.remaining||0);
 
     if(!duesId||!Number.isInteger(amount)||amount<=0||amount>remaining){
       m.textContent=`Nominal harus lebih dari 0 dan tidak melebihi sisa tagihan (${rupiah(remaining)}).`;
       return;
-      }
+    }
 
     b.disabled=true;
 
     try{
-      const r=await supabase
-        .from('payments')
-        .insert({
-          dues_id:duesId,
-          amount,
-          method:String(fd.get('method')),
-          paid_at:String(fd.get('paid_at')),
-          note:String(fd.get('note')||'').trim()||null,
-          received_by:profile.id
-        });
+      const r=await supabase.from('payments').insert({
+        dues_id:duesId,
+        amount,
+        method:String(fd.get('method')),
+        paid_at:String(fd.get('paid_at')),
+        note:String(fd.get('note')||'').trim()||null,
+        received_by:profile.id
+      });
 
       if(r.error)throw r.error;
-
       m.textContent='Pembayaran berhasil dicatat.';
-
       await dashboardView();
 
     }catch(err){
@@ -3352,59 +3351,18 @@ function bindFinanceForms(){
     }
   });
 
-const income=document.querySelector('#income-form');
 
-income?.addEventListener('submit',async e=>{
-  e.preventDefault();
+  // =====================================
+  // SIMPAN KAS MASUK
+  // =====================================
+  const income=document.querySelector('#income-form');
 
-  const fd=new FormData(income);
-  const b=document.querySelector('#save-income');
-  const m=document.querySelector('#income-message');
-
-  const amount=Number(fd.get('amount'));
-
-  if(!Number.isInteger(amount)||amount<=0){
-    m.textContent='Nominal harus berupa angka lebih dari 0.';
-    return;
-  }
-
-  b.disabled=true;
-
-  try{
-    const r=await supabase
-      .from('cash_incomes')
-      .insert({
-        location_id:String(fd.get('location_id')),
-        title:String(fd.get('title')).trim(),
-        category:String(fd.get('category')),
-        amount,
-        income_date:String(fd.get('income_date')),
-        payment_method:String(fd.get('payment_method')),
-        description:String(fd.get('description')||'').trim()||null,
-        recorded_by:profile.id
-      });
-
-    if(r.error)throw r.error;
-
-    m.textContent='Kas masuk berhasil dicatat.';
-
-    await dashboardView();
-
-  }catch(err){
-    m.textContent='Gagal: '+err.message;
-    b.disabled=false;
-  }
-});
-  
-  const expense=document.querySelector('#expense-form');
-
-  expense?.addEventListener('submit',async e=>{
+  income?.addEventListener('submit',async e=>{
     e.preventDefault();
 
-    const fd=new FormData(expense);
-    const b=document.querySelector('#save-expense');
-    const m=document.querySelector('#expense-message');
-
+    const fd=new FormData(income);
+    const b=document.querySelector('#save-income');
+    const m=document.querySelector('#income-message');
     const amount=Number(fd.get('amount'));
 
     if(!Number.isInteger(amount)||amount<=0){
@@ -3415,23 +3373,19 @@ income?.addEventListener('submit',async e=>{
     b.disabled=true;
 
     try{
-      const r=await supabase
-        .from('expenses')
-        .insert({
-          location_id:String(fd.get('location_id')),
-          title:String(fd.get('title')).trim(),
-          category:String(fd.get('category')),
-          amount,
-          expense_date:String(fd.get('expense_date')),
-          payment_method:String(fd.get('payment_method')),
-          description:String(fd.get('description')||'').trim()||null,
-          recorded_by:profile.id
-        });
+      const r=await supabase.from('cash_incomes').insert({
+        location_id:String(fd.get('location_id')),
+        title:String(fd.get('title')).trim(),
+        category:String(fd.get('category')),
+        amount,
+        income_date:String(fd.get('income_date')),
+        payment_method:String(fd.get('payment_method')),
+        description:String(fd.get('description')||'').trim()||null,
+        recorded_by:profile.id
+      });
 
       if(r.error)throw r.error;
-
-      m.textContent='Pengeluaran berhasil dicatat.';
-
+      m.textContent='Kas masuk berhasil dicatat.';
       await dashboardView();
 
     }catch(err){
@@ -3439,7 +3393,164 @@ income?.addEventListener('submit',async e=>{
       b.disabled=false;
     }
   });
+
+
+  // =====================================
+  // SIMPAN PENGELUARAN
+  // =====================================
+  const expense=document.querySelector('#expense-form');
+
+  expense?.addEventListener('submit',async e=>{
+    e.preventDefault();
+
+    const fd=new FormData(expense);
+    const b=document.querySelector('#save-expense');
+    const m=document.querySelector('#expense-message');
+    const amount=Number(fd.get('amount'));
+
+    if(!Number.isInteger(amount)||amount<=0){
+      m.textContent='Nominal harus berupa angka lebih dari 0.';
+      return;
+    }
+
+    b.disabled=true;
+
+    try{
+      const r=await supabase.from('expenses').insert({
+        location_id:String(fd.get('location_id')),
+        title:String(fd.get('title')).trim(),
+        category:String(fd.get('category')),
+        amount,
+        expense_date:String(fd.get('expense_date')),
+        payment_method:String(fd.get('payment_method')),
+        description:String(fd.get('description')||'').trim()||null,
+        recorded_by:profile.id
+      });
+
+      if(r.error)throw r.error;
+      m.textContent='Pengeluaran berhasil dicatat.';
+      await dashboardView();
+
+    }catch(err){
+      m.textContent='Gagal: '+err.message;
+      b.disabled=false;
+    }
+  });
+
+
+  // =====================================
+  // EDIT KAS MASUK DAN PENGELUARAN
+  // =====================================
+  document.querySelectorAll('.edit-finance').forEach(btn=>{
+    btn.addEventListener('click',async()=>{
+      const type=btn.dataset.type;
+      const id=btn.dataset.id;
+
+      const table=type==='income'?'cash_incomes':'expenses';
+      const dateField=type==='income'?'income_date':'expense_date';
+
+      const {data:record,error}=await supabase
+        .from(table)
+        .select('*')
+        .eq('id',id)
+        .maybeSingle();
+
+      if(error||!record){
+        alert('Gagal mengambil data transaksi: '+(error?.message||'Data tidak ditemukan.'));
+        return;
+      }
+
+      const title=prompt('Nama / Uraian:',record.title);
+      if(title===null)return;
+
+      const category=prompt('Kategori:',record.category);
+      if(category===null)return;
+
+      const amountText=prompt('Nominal:',String(record.amount));
+      if(amountText===null)return;
+
+      const amount=Number(amountText);
+      if(!Number.isInteger(amount)||amount<=0){
+        alert('Nominal harus berupa angka lebih dari 0.');
+        return;
+      }
+
+      const date=prompt('Tanggal (YYYY-MM-DD):',record[dateField]);
+      if(date===null)return;
+
+      const method=prompt('Metode pembayaran:',record.payment_method);
+      if(method===null)return;
+
+      const description=prompt('Keterangan:',record.description||'');
+      if(description===null)return;
+
+      if(!confirm('Simpan perubahan transaksi ini?'))return;
+
+      btn.disabled=true;
+
+      try{
+        const r=await supabase
+          .from(table)
+          .update({
+            title:title.trim(),
+            category:category.trim(),
+            amount,
+            [dateField]:date,
+            payment_method:method.trim(),
+            description:description.trim()||null
+          })
+          .eq('id',id);
+
+        if(r.error)throw r.error;
+
+        alert('Transaksi berhasil diperbarui.');
+        await dashboardView();
+
+      }catch(err){
+        alert('Gagal memperbarui transaksi: '+err.message);
+        btn.disabled=false;
+      }
+    });
+  });
+
+
+  // =====================================
+  // HAPUS KAS MASUK DAN PENGELUARAN
+  // =====================================
+  document.querySelectorAll('.delete-finance').forEach(btn=>{
+    btn.addEventListener('click',async()=>{
+      const type=btn.dataset.type;
+      const id=btn.dataset.id;
+
+      const table=type==='income'?'cash_incomes':'expenses';
+      const label=type==='income'?'Kas Masuk':'Pengeluaran';
+
+      if(!confirm(`Yakin ingin menghapus data ${label} ini? Data yang dihapus tidak dapat dikembalikan.`)){
+        return;
+      }
+
+      btn.disabled=true;
+
+      try{
+        const r=await supabase
+          .from(table)
+          .delete()
+          .eq('id',id);
+
+        if(r.error)throw r.error;
+
+        alert(label+' berhasil dihapus.');
+        await dashboardView();
+
+      }catch(err){
+        alert('Gagal menghapus: '+err.message);
+        btn.disabled=false;
+      }
+    });
+  });
+
 }
+
 
 async function profilSayaContent(){
 
