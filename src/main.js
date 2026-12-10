@@ -1970,6 +1970,7 @@ function pengaturanContent(){
    KAS & KEUANGAN
 ========================= */
 
+
 async function loadFinance(locationId){
   const start=monthStart();
   const end=today();
@@ -2010,12 +2011,24 @@ async function loadFinance(locationId){
 
   if(exp.error)throw exp.error;
 
+  const incomeRes=await supabase
+    .from('cash_incomes')
+    .select('id,title,category,amount,income_date,payment_method,description,recorded_by')
+    .eq('location_id',locationId)
+    .gte('income_date',start)
+    .lte('income_date',end)
+    .order('income_date',{ascending:false});
+
+  if(incomeRes.error)throw incomeRes.error;
+
   return {
     dues,
     payments,
-    expenses:exp.data||[]
+    expenses:exp.data||[],
+    incomes:incomeRes.data||[]
   };
 }
+
 
 async function kasKeuanganContent(){
   if(!['ketua_ranting','bendahara'].includes(profile.role)){
