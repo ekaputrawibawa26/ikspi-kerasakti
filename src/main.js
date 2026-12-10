@@ -3558,6 +3558,50 @@ function bindFinanceForms(){
     }
   });
 
+const income=document.querySelector('#income-form');
+
+income?.addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  const fd=new FormData(income);
+  const b=document.querySelector('#save-income');
+  const m=document.querySelector('#income-message');
+
+  const amount=Number(fd.get('amount'));
+
+  if(!Number.isInteger(amount)||amount<=0){
+    m.textContent='Nominal harus berupa angka lebih dari 0.';
+    return;
+  }
+
+  b.disabled=true;
+
+  try{
+    const r=await supabase
+      .from('cash_incomes')
+      .insert({
+        location_id:String(fd.get('location_id')),
+        title:String(fd.get('title')).trim(),
+        category:String(fd.get('category')),
+        amount,
+        income_date:String(fd.get('income_date')),
+        payment_method:String(fd.get('payment_method')),
+        description:String(fd.get('description')||'').trim()||null,
+        recorded_by:profile.id
+      });
+
+    if(r.error)throw r.error;
+
+    m.textContent='Kas masuk berhasil dicatat.';
+
+    await dashboardView();
+
+  }catch(err){
+    m.textContent='Gagal: '+err.message;
+    b.disabled=false;
+  }
+});
+  
   const expense=document.querySelector('#expense-form');
 
   expense?.addEventListener('submit',async e=>{
