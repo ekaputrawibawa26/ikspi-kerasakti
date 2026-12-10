@@ -2068,8 +2068,21 @@ async function kasKeuanganContent(){
 
 function financeHTML(locations,locationId,data){
   const paid=data.payments.reduce((s,x)=>s+Number(x.amount||0),0);
-  const spent=data.expenses.reduce((s,x)=>s+Number(x.amount||0),0);
-  const outstanding=data.dues.reduce((s,x)=>s+Number(x.remaining_amount||0),0);
+
+const income=data.incomes.reduce(
+  (s,x)=>s+Number(x.amount||0),0
+);
+
+const spent=data.expenses.reduce(
+  (s,x)=>s+Number(x.amount||0),0
+);
+
+const outstanding=data.dues.reduce(
+  (s,x)=>s+Number(x.remaining_amount||0),0
+);
+
+const totalIncome=paid+income;
+const balance=totalIncome-spent;
 
   const dueOptions=data.dues
     .filter(x=>Number(x.remaining_amount)>0)
@@ -2115,8 +2128,8 @@ function financeHTML(locations,locationId,data){
 
       <article class="stat">
         <span>Saldo kas</span>
-        <strong>${rupiah(paid-spent)}</strong>
-        <small>Pemasukan dikurangi pengeluaran</small>
+<strong>${rupiah(balance)}</strong>
+<small>Iuran + kas masuk - pengeluaran</small>
       </article>
     </section>
 
@@ -2155,8 +2168,53 @@ function financeHTML(locations,locationId,data){
       `}
     </section>
 
-    <section class="panel" style="padding:18px">
-      <h3>Catat Pengeluaran</h3>
+    
+<section class="panel" style="padding:18px">
+  <h3>Catat Kas Masuk</h3>
+
+  <form id="income-form" style="display:flex;flex-direction:column;gap:9px">
+
+    <input type="hidden" name="location_id" value="${esc(locationId)}">
+
+    <label>Sumber / Nama Pemasukan *</label>
+    <input name="title" required maxlength="180"
+      placeholder="Contoh: Kas latihan">
+
+    <label>Kategori</label>
+    <select name="category">
+      <option value="kas_latihan">Kas Latihan</option>
+      <option value="sumbangan">Sumbangan</option>
+      <option value="donasi">Donasi</option>
+      <option value="lainnya">Lainnya</option>
+    </select>
+
+    <label>Nominal (Rp) *</label>
+    <input name="amount" type="number" min="1" step="1" required>
+
+    <label>Tanggal Pemasukan *</label>
+    <input name="income_date" type="date"
+      value="${today()}" required>
+
+    <label>Metode Penerimaan</label>
+    <select name="payment_method">
+      <option value="tunai">Tunai</option>
+      <option value="transfer">Transfer Bank</option>
+      <option value="ewallet">E-wallet</option>
+    </select>
+
+    <label>Keterangan</label>
+    <textarea name="description" rows="2"
+      maxlength="1000"></textarea>
+
+    <button id="save-income" type="submit">
+      Simpan Kas Masuk
+    </button>
+
+    <p id="income-message" aria-live="polite"></p>
+
+  </form>
+</section>
+
 
       <form id="expense-form" style="display:flex;flex-direction:column;gap:9px">
         <input type="hidden" name="location_id" value="${esc(locationId)}">
