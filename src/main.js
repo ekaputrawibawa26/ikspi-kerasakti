@@ -923,12 +923,20 @@ async function saveAttendance(e){
   const loc=fd.get('location_id');
   const date=fd.get('meeting_date');
   const title=String(fd.get('title')||'').trim();
+  const meetingStatus=String(fd.get('meeting_status')||'latihan');
 
-  const rows=[...form.querySelectorAll('.attendance-row')].map(r=>({
-    member_id:r.dataset.memberId,
-    status:r.querySelector('[name=status]').value,
-    notes:r.querySelector('[name=notes]').value.trim()||null
-  }));
+  if(!['latihan','libur'].includes(meetingStatus)){
+    msg.textContent='Status jadwal tidak valid.';
+    return;
+  }
+
+  const rows=meetingStatus==='latihan'
+    ?[...form.querySelectorAll('.attendance-row')].map(r=>({
+        member_id:r.dataset.memberId,
+        status:r.querySelector('[name=status]').value,
+        notes:r.querySelector('[name=notes]').value.trim()||null
+      }))
+    :[];
 
   btn.disabled=true;
   msg.textContent='Menyimpan...';
@@ -936,7 +944,7 @@ async function saveAttendance(e){
   try{
     const q=await supabase
       .from('meetings')
-      .select('id')
+      .select('id,status')
       .eq('location_id',loc)
       .eq('meeting_date',date)
       .eq('title',title)
@@ -945,6 +953,7 @@ async function saveAttendance(e){
     if(q.error)throw q.error;
 
     let meetingId=q.data?.id;
+    const currentStatus=q.data?.status;
 
     if(!meetingId){
       const ins=await supabase
@@ -953,6 +962,7 @@ async function saveAttendance(e){
           location_id:loc,
           meeting_date:date,
           title,
+          status:meetingStatus,
           created_by:profile.id
         })
         .select('id')
@@ -960,6 +970,24 @@ async function saveAttendance(e){
 
       if(ins.error)throw ins.error;
       meetingId=ins.data.id;
+
+    }else if(currentStatus!==meetingStatus){
+      const upd=await supabase
+        .from('meetings')
+        .update({status:meetingStatus})
+        .eq('id',meetingId);
+
+      if(upd.error)throw upd.error;
+    }
+
+    if(meetingStatus==='libur'){
+      await loadAttendanceRoster(loc,date,title);
+
+      const newMsg=document.querySelector('#attendance-message');
+      if(newMsg){
+        newMsg.textContent='Jadwal libur berhasil disimpan. Tidak ada tagihan latihan.';
+      }
+      return;
     }
 
     const saved=await supabase
@@ -975,8 +1003,12 @@ async function saveAttendance(e){
 
     if(saved.error)throw saved.error;
 
-    msg.textContent=`Absensi ${rows.length} anggota berhasil disimpan.`;
     await loadAttendanceRoster(loc,date,title);
+
+    const newMsg=document.querySelector('#attendance-message');
+    if(newMsg){
+      newMsg.textContent=`Absensi ${rows.length} anggota berhasil disimpan.`;
+    }
 
   }catch(err){
     msg.textContent='Gagal: '+err.message;
