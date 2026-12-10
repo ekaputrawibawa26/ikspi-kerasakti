@@ -2637,7 +2637,7 @@ async function dashboardView(){
           <div>
             <span class="pill">${esc(roleNames[profile.role]||profile.role)}</span>
             <h2>Selamat datang, ${esc(profile.full_name||profile.username)}!</h2>
-            <p>Kelola kegiatan perguruan dengan tertib dan terdata.</p>
+            <p>Diatas Langit Masih Ada Langit.</p>
           </div>
 
           <div class="welcome-mark">🥋</div>
