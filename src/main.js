@@ -2971,8 +2971,21 @@ async function dashboardView(){
     loginView();
   });
 
+  
+  // FILTER LOKASI LAPORAN KAS
+  document.querySelector('#report-location')?.addEventListener('change',async e=>{
+    selectedFinanceLocation=e.target.value;
+    await dashboardView();
+  });
+
+  // CETAK LAPORAN KAS
+  document.querySelector('#print-cash-report')?.addEventListener('click',()=>{
+    window.print();
+  });
+
   bindForms();
 }
+
 /* =========================
    MODUL GALERI
 ========================= */
