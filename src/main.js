@@ -2165,7 +2165,85 @@ const balance=totalIncome-spent;
           <button id="save-payment">Simpan Pembayaran</button>
           <p id="payment-message" aria-live="polite"></p>
         </form>
+
+<section class="panel" style="padding:18px">
+  <h3>Catat Kas Masuk</h3>
+
+  <form id="income-form" style="display:flex;flex-direction:column;gap:9px">
+    <input type="hidden" name="location_id" value="${esc(locationId)}">
+
+    <label>Sumber / Nama Pemasukan *</label>
+    <input name="title" required maxlength="180" placeholder="Contoh: Kas latihan">
+
+    <label>Kategori</label>
+    <select name="category">
+      <option value="kas_latihan">Kas Latihan</option>
+      <option value="sumbangan">Sumbangan</option>
+      <option value="donasi">Donasi</option>
+      <option value="lainnya">Lainnya</option>
+    </select>
+
+    <label>Nominal (Rp) *</label>
+    <input name="amount" type="number" min="1" step="1" required>
+
+    <label>Tanggal Pemasukan *</label>
+    <input name="income_date" type="date" value="${today()}" required>
+
+    <label>Metode Penerimaan</label>
+    <select name="payment_method">
+      <option value="tunai">Tunai</option>
+      <option value="transfer">Transfer Bank</option>
+      <option value="ewallet">E-wallet</option>
+    </select>
+
+    <label>Keterangan</label>
+    <textarea name="description" rows="2" maxlength="1000"></textarea>
+
+    <button id="save-income" type="submit">Simpan Kas Masuk</button>
+    <p id="income-message" aria-live="polite"></p>
+  </form>
+</section>
+
+<section class="panel" style="padding:18px">
+  <h3>Catat Pengeluaran</h3>
+
+  <form id="expense-form" style="display:flex;flex-direction:column;gap:9px">
+    <input type="hidden" name="location_id" value="${esc(locationId)}">
+
+    <label>Nama pengeluaran *</label>
+    <input name="title" required maxlength="180">
+
+    <label>Kategori</label>
+    <select name="category">
+      <option value="operasional">Operasional</option>
+      <option value="perlengkapan">Perlengkapan</option>
+      <option value="kegiatan">Kegiatan</option>
+      <option value="transportasi">Transportasi</option>
+      <option value="lainnya">Lainnya</option>
+    </select>
+
+    <label>Nominal (Rp) *</label>
+    <input name="amount" type="number" min="1" step="1" required>
+
+    <label>Tanggal *</label>
+    <input name="expense_date" type="date" value="${today()}" required>
+
+    <label>Metode pembayaran</label>
+    <select name="payment_method">
+      <option value="tunai">Tunai</option>
+      <option value="transfer">Transfer bank</option>
+      <option value="ewallet">E-wallet</option>
+    </select>
+
+    <label>Keterangan</label>
+    <textarea name="description" rows="2"></textarea>
+
+    <button id="save-expense" type="submit">Simpan Pengeluaran</button>
+    <p id="expense-message" aria-live="polite"></p>
+  </form>
+</section>
       `}
+      
     </section>
 <section class="panel" style="padding:18px">
   <h3>Catat Pengeluaran</h3>
@@ -2190,68 +2268,7 @@ const balance=totalIncome-spent;
     </select>
 
     <label>Nominal (Rp) *</label>
-    <input name="amount" type="number" min="1" step="1" required>
 
-    <label>Tanggal Pemasukan *</label>
-    <input name="income_date" type="date"
-      value="${today()}" required>
-
-    <label>Metode Penerimaan</label>
-    <select name="payment_method">
-      <option value="tunai">Tunai</option>
-      <option value="transfer">Transfer Bank</option>
-      <option value="ewallet">E-wallet</option>
-    </select>
-
-    <label>Keterangan</label>
-    <textarea name="description" rows="2"
-      maxlength="1000"></textarea>
-
-    <button id="save-income" type="submit">
-      Simpan Kas Masuk
-    </button>
-
-    <p id="income-message" aria-live="polite"></p>
-
-  </form>
-</section>
-
-
-      <form id="expense-form" style="display:flex;flex-direction:column;gap:9px">
-        <input type="hidden" name="location_id" value="${esc(locationId)}">
-
-        <label>Nama pengeluaran *</label>
-        <input name="title" required maxlength="180">
-
-        <label>Kategori</label>
-        <select name="category">
-          <option value="operasional">Operasional</option>
-          <option value="perlengkapan">Perlengkapan</option>
-          <option value="kegiatan">Kegiatan</option>
-          <option value="transportasi">Transportasi</option>
-          <option value="lainnya">Lainnya</option>
-        </select>
-
-        <label>Nominal (Rp) *</label>
-        <input name="amount" type="number" min="1" step="1" required>
-
-        <label>Tanggal *</label>
-        <input name="expense_date" type="date" value="${today()}" required>
-
-        <label>Metode pembayaran</label>
-        <select name="payment_method">
-          <option value="tunai">Tunai</option>
-          <option value="transfer">Transfer bank</option>
-          <option value="ewallet">E-wallet</option>
-        </select>
-
-        <label>Keterangan</label>
-        <textarea name="description" rows="2"></textarea>
-
-        <button id="save-expense">Simpan Pengeluaran</button>
-        <p id="expense-message" aria-live="polite"></p>
-      </form>
-    </section>
 
     <section class="panel">
       <h3>Tagihan Anggota</h3>
