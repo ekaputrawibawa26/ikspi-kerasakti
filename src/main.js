@@ -2072,16 +2072,22 @@ function financeHTML(locations,locationId,data){
   const paid=data.payments.reduce((s,x)=>s+Number(x.amount||0),0);
   const income=data.incomes.reduce((s,x)=>s+Number(x.amount||0),0);
   const spent=data.expenses.reduce((s,x)=>s+Number(x.amount||0),0);
-  const outstanding=data.dues.reduce((s,x)=>s+Number(x.remaining_amount||0),0);
   const balance=paid+income-spent;
 
   const dueOptions=data.dues
     .filter(x=>Number(x.remaining_amount)>0)
     .map(x=>`
-      <option value="${esc(x.id)}">
+      <option value="${esc(x.id)}" data-remaining="${Number(x.remaining_amount)}">
         ${esc(x.members?.full_name||'-')} · ${esc(x.meetings?.meeting_date||'-')} · sisa ${rupiah(x.remaining_amount)}
       </option>
     `).join('');
+
+  const actionButtons=(type,x)=>`
+    <button type="button" class="edit-finance"
+      data-type="${type}" data-id="${esc(x.id)}">Edit</button>
+    <button type="button" class="delete-finance"
+      data-type="${type}" data-id="${esc(x.id)}">Hapus</button>
+  `;
 
   return `
     <section class="panel" style="padding:18px">
@@ -2104,9 +2110,7 @@ function financeHTML(locations,locationId,data){
 
     <section class="panel" style="padding:18px">
       <h3>Catat Pembayaran Iuran</h3>
-      ${!dueOptions?`
-        <p>Tidak ada tagihan tersisa pada periode ini.</p>
-      `:`
+      ${!dueOptions?'<p>Tidak ada tagihan tersisa pada periode ini.</p>':`
         <form id="payment-form" style="display:flex;flex-direction:column;gap:9px">
           <label>Tagihan anggota *</label>
           <select name="dues_id" id="payment-dues" required>
@@ -2223,7 +2227,13 @@ function financeHTML(locations,locationId,data){
             <tbody>
               ${data.payments.map(p=>{
                 const d=data.dues.find(x=>x.id===p.dues_id);
-                return `<tr><td>${esc(p.paid_at||'-')}</td><td>${esc(d?.members?.full_name||'-')}</td><td>${rupiah(p.amount)}</td><td>${esc(p.method||'-')}</td><td>${esc(p.note||'-')}</td></tr>`;
+                return `<tr>
+                  <td>${esc(p.paid_at||'-')}</td>
+                  <td>${esc(d?.members?.full_name||'-')}</td>
+                  <td>${rupiah(p.amount)}</td>
+                  <td>${esc(p.method||'-')}</td>
+                  <td>${esc(p.note||'-')}</td>
+                </tr>`;
               }).join('')}
             </tbody>
           </table>
@@ -2236,10 +2246,19 @@ function financeHTML(locations,locationId,data){
       ${!data.incomes.length?'<p>Belum ada kas masuk lainnya.</p>':`
         <div style="overflow:auto">
           <table>
-            <thead><tr><th>Tanggal</th><th>Sumber</th><th>Kategori</th><th>Nominal</th><th>Metode</th></tr></thead>
+            <thead>
+              <tr><th>Tanggal</th><th>Sumber</th><th>Kategori</th><th>Nominal</th><th>Metode</th><th>Tindakan</th></tr>
+            </thead>
             <tbody>
               ${data.incomes.map(x=>`
-                <tr><td>${esc(x.income_date)}</td><td>${esc(x.title)}</td><td>${esc(x.category)}</td><td>${rupiah(x.amount)}</td><td>${esc(x.payment_method)}</td></tr>
+                <tr>
+                  <td>${esc(x.income_date)}</td>
+                  <td>${esc(x.title)}</td>
+                  <td>${esc(x.category)}</td>
+                  <td>${rupiah(x.amount)}</td>
+                  <td>${esc(x.payment_method)}</td>
+                  <td>${actionButtons('income',x)}</td>
+                </tr>
               `).join('')}
             </tbody>
           </table>
@@ -2252,10 +2271,19 @@ function financeHTML(locations,locationId,data){
       ${!data.expenses.length?'<p>Belum ada pengeluaran.</p>':`
         <div style="overflow:auto">
           <table>
-            <thead><tr><th>Tanggal</th><th>Uraian</th><th>Kategori</th><th>Nominal</th><th>Metode</th></tr></thead>
+            <thead>
+              <tr><th>Tanggal</th><th>Uraian</th><th>Kategori</th><th>Nominal</th><th>Metode</th><th>Tindakan</th></tr>
+            </thead>
             <tbody>
               ${data.expenses.map(x=>`
-                <tr><td>${esc(x.expense_date)}</td><td>${esc(x.title)}</td><td>${esc(x.category)}</td><td>${rupiah(x.amount)}</td><td>${esc(x.payment_method)}</td></tr>
+                <tr>
+                  <td>${esc(x.expense_date)}</td>
+                  <td>${esc(x.title)}</td>
+                  <td>${esc(x.category)}</td>
+                  <td>${rupiah(x.amount)}</td>
+                  <td>${esc(x.payment_method)}</td>
+                  <td>${actionButtons('expense',x)}</td>
+                </tr>
               `).join('')}
             </tbody>
           </table>
