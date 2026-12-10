@@ -783,6 +783,7 @@ async function absensiContent(){
   }
 }
 
+
 async function loadAttendanceRoster(locationId,meetingDate,title){
   const target=document.querySelector('#attendance-roster');
   if(!target)return;
@@ -800,7 +801,7 @@ async function loadAttendanceRoster(locationId,meetingDate,title){
 
       supabase
         .from('meetings')
-        .select('id')
+        .select('id,status')
         .eq('location_id',locationId)
         .eq('meeting_date',meetingDate)
         .eq('title',title)
@@ -824,6 +825,7 @@ async function loadAttendanceRoster(locationId,meetingDate,title){
     }
 
     const map=Object.fromEntries(records.map(x=>[x.member_id,x]));
+    const meetingStatus=meetR.data?.status||'latihan';
 
     if(!members.length){
       target.innerHTML='<section class="panel">Tidak ada anggota aktif di lokasi ini.</section>';
@@ -840,7 +842,17 @@ async function loadAttendanceRoster(locationId,meetingDate,title){
           <input type="hidden" name="meeting_date" value="${esc(meetingDate)}">
           <input type="hidden" name="title" value="${esc(title)}">
 
-          <div style="display:flex;flex-direction:column;gap:10px">
+          <label>Status Jadwal</label>
+          <select name="meeting_status" id="meeting-status">
+            <option value="latihan" ${meetingStatus==='latihan'?'selected':''}>Latihan</option>
+            <option value="libur" ${meetingStatus==='libur'?'selected':''}>Libur</option>
+          </select>
+
+          <p id="holiday-note" class="muted" style="display:none">
+            Jadwal libur. Absensi tidak dicatat dan anggota tidak dikenakan tagihan.
+          </p>
+
+          <div id="attendance-rows" style="display:flex;flex-direction:column;gap:10px;margin-top:15px">
             ${members.map((m,i)=>{
               const r=map[m.id];
               const s=r?.status||'hadir';
@@ -867,11 +879,30 @@ async function loadAttendanceRoster(locationId,meetingDate,title){
             }).join('')}
           </div>
 
-          <button id="save-attendance">Simpan Absensi</button>
+          <button id="save-attendance">
+            ${meetingStatus==='libur'?'Simpan Hari Libur':'Simpan Absensi'}
+          </button>
+
           <p id="attendance-message" aria-live="polite"></p>
         </form>
       </section>
-      `;
+    `;
+
+    const statusSelect=document.querySelector('#meeting-status');
+    const attendanceRows=document.querySelector('#attendance-rows');
+    const holidayNote=document.querySelector('#holiday-note');
+    const saveButton=document.querySelector('#save-attendance');
+
+    function updateMeetingStatusView(){
+      const isHoliday=statusSelect.value==='libur';
+
+      attendanceRows.style.display=isHoliday?'none':'flex';
+      holidayNote.style.display=isHoliday?'block':'none';
+      saveButton.textContent=isHoliday?'Simpan Hari Libur':'Simpan Absensi';
+    }
+
+    statusSelect.addEventListener('change',updateMeetingStatusView);
+    updateMeetingStatusView();
 
     document.querySelector('#attendance-save-form')
       .addEventListener('submit',saveAttendance);
