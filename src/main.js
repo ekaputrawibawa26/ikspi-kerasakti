@@ -3628,6 +3628,8 @@ async function profilSayaContent(){
   }
 
   
+const nama = data.full_name || 'Anggota';
+
 const foto = data.photo_url
   ? `<img src="${esc(data.photo_url)}" alt="Foto profil"
       style="width:90px;height:90px;min-width:90px;object-fit:cover;border-radius:50%;display:block;">`
