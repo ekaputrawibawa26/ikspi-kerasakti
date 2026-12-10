@@ -2167,7 +2167,8 @@ const balance=totalIncome-spent;
         </form>
       `}
     </section>
-
+<section class="panel" style="padding:18px">
+  <h3>Catat Pengeluaran</h3>
     
 <section class="panel" style="padding:18px">
   <h3>Catat Kas Masuk</h3>
