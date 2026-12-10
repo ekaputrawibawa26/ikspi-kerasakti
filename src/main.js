@@ -2068,6 +2068,234 @@ async function kasKeuanganContent(){
 
 function financeHTML(locations,locationId,data){
   const paid=data.payments.reduce((s,x)=>s+Number(x.amount||0),0);
+  const income=data.incomes.reduce((s,x)=>s+Number(x.amount||0),0);
+  const spent=data.expenses.reduce((s,x)=>s+Number(x.amount||0),0);
+  const outstanding=data.dues.reduce((s,x)=>s+Number(x.remaining_amount||0),0);
+
+  const balance=paid+income-spent;
+
+  const dueOptions=data.dues
+    .filter(x=>Number(x.remaining_amount)>0)
+    .map(x=>`
+      <option value="${esc(x.id)}" data-remaining="${Number(x.remaining_amount)}">
+        ${esc(x.members?.full_name)} · ${esc(x.meetings?.meeting_date)} · sisa ${rupiah(x.remaining_amount)}
+      </option>
+    `).join('');
+
+  return `
+    <section class="panel" style="padding:18px">
+      <h3>Kas & Keuangan</h3>
+      <p class="muted">Periode berjalan: ${esc(monthStart())} sampai ${esc(today())}. Iuran Rp2.000 per pertemuan.</p>
+
+      <label>Lokasi latihan</label>
+      <select id="finance-location">
+        ${locations.map(x=>`
+          <option value="${esc(x.id)}" ${x.id===locationId?'selected':''}>
+            ${esc(x.name)}
+          </option>
+        `).join('')}
+      </select>
+    </section>
+
+    <section class="stats">
+      <article class="stat">
+        <span>Pembayaran iuran</span>
+        <strong>${rupiah(paid)}</strong>
+      </article>
+      <article class="stat">
+        <span>Kas masuk lainnya</span>
+        <strong>${rupiah(income)}</strong>
+      </article>
+      <article class="stat">
+        <span>Pengeluaran</span>
+        <strong>${rupiah(spent)}</strong>
+      </article>
+      <article class="stat">
+        <span>Saldo kas</span>
+        <strong>${rupiah(balance)}</strong>
+        <small>Iuran + kas masuk - pengeluaran</small>
+      </article>
+    </section>
+
+    <section class="panel" style="padding:18px">
+      <h3>Catat Pembayaran Iuran</h3>
+      ${!dueOptions?`
+        <p>Tidak ada tagihan tersisa pada periode ini.</p>
+      `:`
+        <form id="payment-form" style="display:flex;flex-direction:column;gap:9px">
+          <label>Tagihan anggota *</label>
+          <select name="dues_id" id="payment-dues" required>
+            <option value="">Pilih tagihan</option>
+            ${dueOptions}
+          </select>
+          <label>Nominal pembayaran (Rp) *</label>
+          <input name="amount" type="number" min="1" step="1" required>
+          <label>Metode pembayaran *</label>
+          <select name="method">
+            <option value="tunai">Tunai</option>
+            <option value="transfer">Transfer bank</option>
+            <option value="ewallet">E-wallet</option>
+          </select>
+          <label>Tanggal pembayaran *</label>
+          <input name="paid_at" type="date" value="${today()}" required>
+          <label>Catatan</label>
+          <input name="note" maxlength="500">
+          <button id="save-payment" type="submit">Simpan Pembayaran</button>
+          <p id="payment-message" aria-live="polite"></p>
+        </form>
+      `}
+    </section>
+
+    <section class="panel" style="padding:18px">
+      <h3>Catat Kas Masuk</h3>
+      <form id="income-form" style="display:flex;flex-direction:column;gap:9px">
+        <input type="hidden" name="location_id" value="${esc(locationId)}">
+        <label>Sumber / Nama Pemasukan *</label>
+        <input name="title" required maxlength="180" placeholder="Contoh: Kas latihan">
+        <label>Kategori</label>
+        <select name="category">
+          <option value="kas_latihan">Kas Latihan</option>
+          <option value="sumbangan">Sumbangan</option>
+          <option value="donasi">Donasi</option>
+          <option value="lainnya">Lainnya</option>
+        </select>
+        <label>Nominal (Rp) *</label>
+        <input name="amount" type="number" min="1" step="1" required>
+        <label>Tanggal Pemasukan *</label>
+        <input name="income_date" type="date" value="${today()}" required>
+        <label>Metode Penerimaan</label>
+        <select name="payment_method">
+          <option value="tunai">Tunai</option>
+          <option value="transfer">Transfer Bank</option>
+          <option value="ewallet">E-wallet</option>
+        </select>
+        <label>Keterangan</label>
+        <textarea name="description" rows="2" maxlength="1000"></textarea>
+        <button id="save-income" type="submit">Simpan Kas Masuk</button>
+        <p id="income-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="panel" style="padding:18px">
+      <h3>Catat Pengeluaran</h3>
+      <form id="expense-form" style="display:flex;flex-direction:column;gap:9px">
+        <input type="hidden" name="location_id" value="${esc(locationId)}">
+        <label>Nama pengeluaran *</label>
+        <input name="title" required maxlength="180">
+        <label>Kategori</label>
+        <select name="category">
+          <option value="operasional">Operasional</option>
+          <option value="perlengkapan">Perlengkapan</option>
+          <option value="kegiatan">Kegiatan</option>
+          <option value="transportasi">Transportasi</option>
+          <option value="lainnya">Lainnya</option>
+        </select>
+        <label>Nominal (Rp) *</label>
+        <input name="amount" type="number" min="1" step="1" required>
+        <label>Tanggal *</label>
+        <input name="expense_date" type="date" value="${today()}" required>
+        <label>Metode pembayaran</label>
+        <select name="payment_method">
+          <option value="tunai">Tunai</option>
+          <option value="transfer">Transfer bank</option>
+          <option value="ewallet">E-wallet</option>
+        </select>
+        <label>Keterangan</label>
+        <textarea name="description" rows="2"></textarea>
+        <button id="save-expense" type="submit">Simpan Pengeluaran</button>
+        <p id="expense-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h3>Tagihan Anggota</h3>
+      ${!data.dues.length?`
+        <p>Tidak ada tagihan pada periode ini.</p>
+      `:`
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Anggota</th><th>Tanggal</th><th>Tagihan</th><th>Dibayar</th><th>Sisa</th></tr></thead>
+            <tbody>
+              ${data.dues.map(d=>`
+                <tr>
+                  <td>${esc(d.members?.full_name||'-')}<small style="display:block">${esc(d.members?.member_no||'')}</small></td>
+                  <td>${esc(d.meetings?.meeting_date||'-')}</td>
+                  <td>${rupiah(d.amount)}</td>
+                  <td>${rupiah(d.paid_amount)}</td>
+                  <td>${rupiah(d.remaining_amount)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </section>
+
+    <section class="panel">
+      <h3>Riwayat Pembayaran</h3>
+      ${!data.payments.length?`<p>Belum ada pembayaran.</p>`:`
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Anggota</th><th>Nominal</th><th>Metode</th><th>Catatan</th></tr></thead>
+            <tbody>
+              ${data.payments.map(p=>{
+                const d=data.dues.find(x=>x.id===p.dues_id);
+                return `<tr><td>${esc(p.paid_at||'-')}</td><td>${esc(d?.members?.full_name||'-')}</td><td>${rupiah(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.note||'-')}</td></tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </section>
+
+    <section class="panel">
+      <h3>Riwayat Kas Masuk</h3>
+      ${!data.incomes.length?`<p>Belum ada kas masuk lainnya.</p>`:`
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Sumber</th><th>Kategori</th><th>Nominal</th><th>Metode</th></tr></thead>
+            <tbody>
+              ${data.incomes.map(x=>`
+                <tr>
+                  <td>${esc(x.income_date)}</td>
+                  <td>${esc(x.title)}</td>
+                  <td>${esc(x.category)}</td>
+                  <td>${rupiah(x.amount)}</td>
+                  <td>${esc(x.payment_method)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </section>
+
+    <section class="panel">
+      <h3>Riwayat Pengeluaran</h3>
+      ${!data.expenses.length?`<p>Belum ada pengeluaran.</p>`:`
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Uraian</th><th>Kategori</th><th>Nominal</th><th>Metode</th></tr></thead>
+            <tbody>
+              ${data.expenses.map(x=>`
+                <tr>
+                  <td>${esc(x.expense_date)}</td>
+                  <td>${esc(x.title)}</td>
+                  <td>${esc(x.category)}</td>
+                  <td>${rupiah(x.amount)}</td>
+                  <td>${esc(x.payment_method)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </section>
+  `;
+}
+
+function financeHTML(locations,locationId,data){
+  const paid=data.payments.reduce((s,x)=>s+Number(x.amount||0),0);
 
 const income=data.incomes.reduce(
   (s,x)=>s+Number(x.amount||0),0
@@ -2320,63 +2548,7 @@ const balance=totalIncome-spent;
                 <th>Anggota</th>
                 <th>Nominal</th>
                 <th>Metode</th>
-                <th>Catatan</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${data.payments.map(p=>{
-                const d=data.dues.find(x=>x.id===p.dues_id);
 
-                return `
-                  <tr>
-                    <td>${esc(p.paid_at||'-')}</td>
-                    <td>${esc(d?.members?.full_name||'-')}</td>
-                    <td>${rupiah(p.amount)}</td>
-                    <td>${esc(p.method)}</td>
-                    <td>${esc(p.note||'-')}</td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      `}
-    </section>
-
-    <section class="panel">
-      <h3>Riwayat Pengeluaran</h3>
-
-      ${!data.expenses.length?`
-        <p>Belum ada pengeluaran.</p>
-      `:`
-        <div style="overflow:auto">
-          <table>
-            <thead>
-              <tr>
-                <th>Tanggal</th>
-                <th>Uraian</th>
-                <th>Kategori</th>
-                <th>Nominal</th>
-                <th>Metode</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${data.expenses.map(x=>`
-                <tr>
-                  <td>${esc(x.expense_date)}</td>
-                  <td>${esc(x.title)}</td>
-                  <td>${esc(x.category)}</td>
-                  <td>${rupiah(x.amount)}</td>
-                  <td>${esc(x.payment_method)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `}
-    </section>
-  `;
-}
 
 async function kasSayaContent(){
   if(profile.role!=='anggota'||!profile.member_id){
