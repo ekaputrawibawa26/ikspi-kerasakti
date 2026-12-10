@@ -2516,9 +2516,187 @@ function financeHTML(locations,locationId,data){
 
 
 
+
 async function laporanContent(){
-  return kasKeuanganContent();
+
+  if(!['ketua_ranting','bendahara'].includes(profile.role)){
+    return `
+      <section class="panel">
+        <h3>Laporan Kas</h3>
+        <p>Akses tidak diizinkan.</p>
+      </section>
+    `;
+  }
+
+  try{
+    accessibleLocations=await getAccessibleLocationIds();
+
+    let locations=await getActiveLocations();
+
+    if(!isCentral()){
+      locations=locations.filter(x=>accessibleLocations.includes(x.id));
+    }
+
+    if(!locations.length){
+      return '<section class="panel"><p>Belum ada lokasi penugasan.</p></section>';
+    }
+
+    const chosen=locations.some(x=>x.id===selectedFinanceLocation)
+      ?selectedFinanceLocation
+      :locations[0].id;
+
+    const start=monthStart();
+    const end=today();
+
+    const finance=await loadFinance(chosen);
+
+    const dues=finance.dues||[];
+    const payments=finance.payments||[];
+    const incomes=finance.incomes||[];
+    const expenses=finance.expenses||[];
+
+    const totalIuran=payments.reduce(
+      (s,x)=>s+Number(x.amount||0),0
+    );
+
+    const totalPemasukanLain=incomes.reduce(
+      (s,x)=>s+Number(x.amount||0),0
+    );
+
+    const totalMasuk=totalIuran+totalPemasukanLain;
+
+    const totalKeluar=expenses.reduce(
+      (s,x)=>s+Number(x.amount||0),0
+    );
+
+    const saldo=totalMasuk-totalKeluar;
+
+    const transaksi=[
+      ...payments.map(x=>({
+        tanggal:x.paid_at,
+        keterangan:'Pembayaran Iuran',
+        jenis:'Pemasukan',
+        metode:x.method,
+        nominal:Number(x.amount||0)
+      })),
+      ...incomes.map(x=>({
+        tanggal:x.income_date,
+        keterangan:x.title,
+        jenis:'Pemasukan',
+        metode:x.payment_method,
+        nominal:Number(x.amount||0)
+      })),
+      ...expenses.map(x=>({
+        tanggal:x.expense_date,
+        keterangan:x.title,
+        jenis:'Pengeluaran',
+        metode:x.payment_method,
+        nominal:Number(x.amount||0)
+      }))
+    ].sort((a,b)=>
+      String(b.tanggal||'').localeCompare(String(a.tanggal||''))
+    );
+
+    return `
+      <section class="panel">
+        <h3>Laporan Kas</h3>
+        <p class="muted">
+          Periode ${esc(start)} sampai ${esc(end)}
+        </p>
+
+        <label>Lokasi Latihan</label>
+        <select id="report-location">
+          ${locations.map(x=>`
+            <option value="${esc(x.id)}"
+              ${x.id===chosen?'selected':''}>
+              ${esc(x.name)}
+            </option>
+          `).join('')}
+        </select>
+      </section>
+
+      <section class="stats">
+        <article class="stat">
+          <span>Total Pemasukan</span>
+          <strong>${rupiah(totalMasuk)}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Pembayaran Iuran</span>
+          <strong>${rupiah(totalIuran)}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Kas Masuk Lainnya</span>
+          <strong>${rupiah(totalPemasukanLain)}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Total Pengeluaran</span>
+          <strong>${rupiah(totalKeluar)}</strong>
+        </article>
+
+        <article class="stat">
+          <span>Saldo Akhir</span>
+          <strong>${rupiah(saldo)}</strong>
+        </article>
+      </section>
+
+      <section class="panel">
+        <h3>Rekap Tagihan Anggota</h3>
+        <p>Total tagihan: <b>${rupiah(dues.reduce((s,x)=>s+Number(x.amount||0),0))}</b></p>
+        <p>Total dibayar: <b>${rupiah(dues.reduce((s,x)=>s+Number(x.paid_amount||0),0))}</b></p>
+        <p>Sisa tagihan: <b>${rupiah(dues.reduce((s,x)=>s+Number(x.remaining_amount||0),0))}</b></p>
+      </section>
+
+      <section class="panel">
+        <h3>Rincian Transaksi</h3>
+
+        <button type="button" id="print-cash-report">
+          Cetak Laporan
+        </button>
+
+        ${!transaksi.length?'<p>Belum ada transaksi pada periode ini.</p>':`
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Keterangan</th>
+                  <th>Jenis</th>
+                  <th>Metode</th>
+                  <th>Nominal</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${transaksi.map(x=>`
+                  <tr>
+                    <td>${esc(x.tanggal||'-')}</td>
+                    <td>${esc(x.keterangan||'-')}</td>
+                    <td>${esc(x.jenis)}</td>
+                    <td>${esc(x.metode||'-')}</td>
+                    <td>${rupiah(x.nominal)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
+    `;
+
+  }catch(err){
+    console.error('Laporan kas:',err);
+
+    return `
+      <section class="panel">
+        <h3>Laporan Kas</h3>
+        <p class="error">${esc(err.message)}</p>
+      </section>
+    `;
+  }
 }
+
 
 /* =========================
    DASHBOARD UTAMA
