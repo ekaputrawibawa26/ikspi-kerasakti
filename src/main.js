@@ -2067,6 +2067,164 @@ async function kasKeuanganContent(){
 }
 
 
+async function kasSayaContent(){
+
+  if(profile.role!=='anggota'){
+    return `
+      <section class="panel">
+        <h3>Kas Saya</h3>
+        <p>Akses tidak diizinkan.</p>
+      </section>
+    `;
+  }
+
+  if(!profile.member_id){
+    return `
+      <section class="panel">
+        <h3>Kas Saya</h3>
+        <p class="error">
+          Akun anggota belum terhubung dengan data anggota.
+          Silakan hubungi pengurus.
+        </p>
+      </section>
+    `;
+  }
+
+  try{
+
+    const {data:dues,error}=await supabase
+      .from('dues')
+      .select(`
+        id,
+        amount,
+        paid_amount,
+        remaining_amount,
+        meetings(meeting_date),
+        payments(amount,paid_at,method,note)
+      `)
+      .eq('member_id',profile.member_id)
+      .order('created_at',{ascending:false});
+
+    if(error)throw error;
+
+    const records=dues||[];
+
+    const totalTagihan=records.reduce(
+      (s,x)=>s+Number(x.amount||0),0
+    );
+
+    const totalDibayar=records.reduce(
+      (s,x)=>s+Number(x.paid_amount||0),0
+    );
+
+    const totalSisa=records.reduce(
+      (s,x)=>s+Number(x.remaining_amount||0),0
+    );
+
+    const payments=records.flatMap(d=>
+      (d.payments||[]).map(p=>({
+        ...p,
+        meeting_date:d.meetings?.meeting_date||'-'
+      }))
+    ).sort((a,b)=>
+      String(b.paid_at||'').localeCompare(String(a.paid_at||''))
+    );
+
+    return `
+      <section class="stats">
+        <article class="stat">
+          <span>Total Tagihan</span>
+          <strong>${rupiah(totalTagihan)}</strong>
+        </article>
+        <article class="stat">
+          <span>Total Dibayar</span>
+          <strong>${rupiah(totalDibayar)}</strong>
+        </article>
+        <article class="stat">
+          <span>Sisa Tagihan</span>
+          <strong>${rupiah(totalSisa)}</strong>
+        </article>
+      </section>
+
+      <section class="panel">
+        <h3>Riwayat Tagihan Saya</h3>
+        ${!records.length?'<p>Belum ada tagihan.</p>':`
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal Pertemuan</th>
+                  <th>Tagihan</th>
+                  <th>Dibayar</th>
+                  <th>Sisa</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${records.map(d=>`
+                  <tr>
+                    <td>${esc(d.meetings?.meeting_date||'-')}</td>
+                    <td>${rupiah(d.amount)}</td>
+                    <td>${rupiah(d.paid_amount)}</td>
+                    <td>${rupiah(d.remaining_amount)}</td>
+                    <td>
+                      ${Number(d.remaining_amount)<=0
+                        ?'<span class="pill">Lunas</span>'
+                        :'<span class="pill">Belum Lunas</span>'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
+
+      <section class="panel">
+        <h3>Riwayat Pembayaran Saya</h3>
+        ${!payments.length?'<p>Belum ada pembayaran.</p>':`
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal Bayar</th>
+                  <th>Tanggal Pertemuan</th>
+                  <th>Nominal</th>
+                  <th>Metode</th>
+                  <th>Catatan</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${payments.map(p=>`
+                  <tr>
+                    <td>${esc(p.paid_at||'-')}</td>
+                    <td>${esc(p.meeting_date)}</td>
+                    <td>${rupiah(p.amount)}</td>
+                    <td>${esc(p.method||'-')}</td>
+                    <td>${esc(p.note||'-')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
+    `;
+
+  }catch(err){
+    console.error('Gagal membuka Kas Saya:',err);
+
+    return `
+      <section class="panel">
+        <h3>Kas Saya</h3>
+        <p class="error">
+          Gagal memuat data kas: ${esc(err.message)}
+        </p>
+      </section>
+    `;
+  }
+}
+
 
 function financeHTML(locations,locationId,data){
   const paid=data.payments.reduce((s,x)=>s+Number(x.amount||0),0);
