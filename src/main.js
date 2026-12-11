@@ -2743,7 +2743,10 @@ async function dashboardView(){
         stats.locations,
         stats.meetings
       ]=await Promise.all([
-        countRows('members',q=>q.eq('status','aktif')),
+        countRows('members',q=>
+  q.eq('status','aktif')
+   .eq('is_deleted',false)
+),
         countRows('locations',q=>q.eq('is_active',true)),
         countRows('meetings')
       ]);
@@ -2754,7 +2757,11 @@ async function dashboardView(){
         stats.locations,
         stats.meetings
       ]=await Promise.all([
-        countRows('members',q=>q.eq('status','aktif').in('location_id',ids)),
+        countRows('members',q=>
+  q.eq('status','aktif')
+   .eq('is_deleted',false)
+   .in('location_id',ids)
+),
         countRows('locations',q=>q.in('id',ids)),
         countRows('meetings',q=>q.in('location_id',ids))
       ]);
