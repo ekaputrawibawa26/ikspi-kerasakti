@@ -209,6 +209,7 @@ async function getAccessibleLocationIds(){
   return [...new Set(ids)];
 }
 
+
 async function getMemberData(){
   const ids=await getAccessibleLocationIds();
 
@@ -219,11 +220,13 @@ async function getMemberData(){
     .order('name');
 
   let mq=supabase
-  .from('members')
-   .select('id,member_no,full_name,photo_url,address,whatsapp,join_date,belt_level,status,location_id,created_at');
-  
+    .from('members')
+    .select('id,member_no,full_name,photo_url,address,whatsapp,join_date,belt_level,status,location_id,created_at')
+    .eq('is_deleted',false);
+
   if(!isCentral()){
     if(!ids.length)return {locations:[],members:[]};
+
     lq=lq.in('id',ids);
     mq=mq.in('location_id',ids);
   }
@@ -231,7 +234,7 @@ async function getMemberData(){
   const [
     {data:locations,error:le},
     {data:members,error:me}
-    ]=await Promise.all([lq,mq]);
+  ]=await Promise.all([lq,mq]);
 
   if(le)throw le;
   if(me)throw me;
@@ -241,6 +244,7 @@ async function getMemberData(){
     members:members||[]
   };
 }
+
 
 async function countRows(table,filter=q=>q){
   let q=supabase.from(table).select('*',{
