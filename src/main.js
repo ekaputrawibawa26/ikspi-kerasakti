@@ -422,12 +422,16 @@ async function dataAnggotaContent(){
                                 </button>
                               `}
 
-                              <button type="button"
-                                data-member-account-action="delete"
-                                data-profile-id="${esc(a.id)}"
-                                style="background:#dc2626;color:white">
-                                Hapus Permane
-                              </button>
+                              
+${isCentral()?`
+  <button type="button"
+    data-member-account-action="delete"
+    data-profile-id="${esc(a.id)}"
+    style="background:#dc2626;color:white">
+    Hapus Permanen
+  </button>
+`:''}
+
                             </div>
                           `:a?.is_deleted?'—':'Belum ada akun'}
                         </td>
